@@ -7,7 +7,8 @@ import { escapeHtmlAttr, formatMoney } from "./util.js";
 import { isMultiAI, formatCompactScores, formatDegradationLabel } from "./providerBreakdown.js";
 import { hasStrongBuyVote } from "./aiAggregation.js";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resendApiKey = process.env.RESEND_API_KEY;
+const resend = resendApiKey ? new Resend(resendApiKey) : null;
 
 // Same predicate the daily brief uses, adapted to an alert's `currentAction`:
 // any provider's STRONG BUY vote keeps the limit price and the analysis link,
@@ -235,6 +236,10 @@ ${
 
 // ── Send email ──────────────────────────────────────────────────────
 export async function sendIntradayAlert(alerts: IntradayAlert[]): Promise<void> {
+      if (!resend) {
+      console.log("Resend not configured — skipping intraday email.");
+      return;
+      }
   const html = buildIntradayEmailHtml(alerts);
   const tickers = alerts.map((a) => a.ticker).join(", ");
 
