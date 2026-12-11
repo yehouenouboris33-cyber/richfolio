@@ -175,6 +175,10 @@ ${
 
 // ── Send weekly email ───────────────────────────────────────────────
 export async function sendWeeklyBrief(report: AllocationReport): Promise<void> {
+      if (!resend) {
+      console.log("Resend not configured — skipping weekly email.");
+      return;
+      }
   const html = buildWeeklyEmailHtml(report);
 
   const { error } = await resend.emails.send({
