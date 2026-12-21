@@ -139,11 +139,6 @@ export async function runKrakenWatch(
                 : sentiment === "bearish"
                   ? 0
                   : null;
-        const asset = snapshot.pair.toUpperCase().includes("ETH")
-          ? "ETH"
-          : snapshot.pair.toUpperCase().includes("XBT")
-            ? "BTC"
-            : null;
         const balanceKeys =
           asset === "BTC"
             ? ["XXBT", "XBT", "BTC"]
