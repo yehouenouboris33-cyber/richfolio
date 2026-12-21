@@ -15,8 +15,16 @@ export async function sendBorisNotification(text: string): Promise<boolean> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ chat_id: chatId, text: message, disable_web_page_preview: true }),
   });
-  if (!response.ok) {
-    console.error(`Telegram send failed: HTTP ${response.status}`);
+  let payload: { ok?: boolean; description?: string } | null = null;
+  try {
+    payload = (await response.json()) as { ok?: boolean; description?: string };
+  } catch {
+    // A non-JSON response is treated as a delivery failure.
+  }
+  if (!response.ok || payload?.ok !== true) {
+    console.error(
+      `Telegram send failed: HTTP ${response.status}${payload?.description ? ` — ${payload.description}` : ""}`,
+    );
     return false;
   }
   return true;
