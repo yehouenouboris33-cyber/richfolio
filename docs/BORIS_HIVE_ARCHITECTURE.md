@@ -1,26 +1,31 @@
 # BORIS WEALTH HIVE INTELLIGENCE PRO — Architecture
 
 ## Objectif
-Infrastructure d'intelligence financière modulaire, sécurisée et auditable construite par-dessus le dépôt Richfolio existant.
+Infrastructure d'intelligence financière modulaire, sécurisée et auditable construite par-dessus Richfolio.
 
 ## Principes non négociables
-- Capital réel uniquement (jamais inventé)
-- Capital = 0 → NO TRADE
-- Pas d'effet de levier, pas de vente à découvert
-- Risk Engine a un droit de veto absolu
-- Mode Kraken initial : READ ONLY
-- Secrets uniquement en variables d'environnement / GitHub Secrets
+- Capital réel uniquement (jamais inventé).
+- Capital disponible nul ou non vérifié → NO TRADE.
+- Pas d'effet de levier, pas de vente à découvert.
+- Risk Engine avec droit de veto.
+- Kraken en lecture seule : aucun endpoint de placement d'ordre.
+- Secrets uniquement dans les variables d'environnement / GitHub Secrets.
+- Une décision générée n'est jamais une exécution d'ordre.
 
-## Modules livrés (v0.1)
+## Modules livrés / intégrés
 
 | Module | Fichier | Rôle |
-|--------|---------|------|
-| Kraken Client | `src/kraken/client.ts` | API publique (Ticker, OHLC, Depth, AssetPairs, SystemStatus) |
-| Risk Engine | `src/hive/riskEngine.ts` | Calcul taille de position + veto |
-| Decision Engine | `src/hive/decisionEngine.ts` | Score /100 + décision finale |
-| Telegram BORIS | `src/hive/telegramBoris.ts` | Format de notification exact |
+|---|---|---|
+| Kraken Client | `src/kraken/client.ts` | Ticker, AssetPairs, OHLC et récupération des bougies clôturées |
+| Technical Analysis | `src/hive/technicalAnalysis.ts` | EMA20/EMA50, RSI14, ATR14 et alignement H1/H4/D1 |
+| Kraken Monitor | `src/hive/krakenMonitor.ts` | Surveillance du spread, statut du marché et qualité des données |
+| Kraken Decision Adapter | `src/hive/krakenDecisionAdapter.ts` | Relie les données Kraken aux moteurs de décision et de risque |
+| Risk Engine | `src/hive/riskEngine.ts` | Taille de position, contrôles des minimums, veto sur les entrées invalides |
+| Decision Engine | `src/hive/decisionEngine.ts` | Score /100 et décision consultative |
+| Telegram BORIS | `src/hive/telegramBoris.ts` | Notifications Telegram |
+| News | `src/fetchNews.ts` | NewsAPI + filtrage du sentiment par Gemini, si les clés sont disponibles |
 
-## Score quantitatif (configurable)
+## Score quantitatif
 
 - Analyse technique : 25
 - Momentum & volumes : 20
@@ -30,22 +35,33 @@ Infrastructure d'intelligence financière modulaire, sécurisée et auditable co
 - Rapport rendement/risque : 10
 
 Seuils :
-- 85–100 → STRONG BUY (sous réserve Risk Engine)
+- 85–100 → STRONG BUY (sous réserve des contrôles de risque et de qualité)
 - 70–84 → BUY
 - 50–69 → WAIT
 - < 50 → WAIT
 
-## Prochaines étapes prioritaires
-1. Brancher le client Kraken dans le pipeline crypto existant
-2. Injecter le Risk Engine avant toute recommandation
-3. Remplacer/compléter le format Telegram par le template BORIS
-4. Historisation des signaux
-5. Paper trading
+Une analyse technique seule ne peut pas déclencher BUY : un verdict de sentiment actualités validé est requis. En l'absence de NEWS_API_KEY, de verdict Gemini ou de données suffisantes, le moteur reste en WAIT.
 
-## Profil d'investissement (configuration initiale)
+## Automatisations
+- Le workflow Crypto Monitor exécute le module Kraken lors des événements crypto.
+- Le planificateur Cloudflare doit cibler `yehouenouboris33-cyber/richfolio`.
+- Le workflow manuel `boris-test` permet de vérifier Kraken + Telegram.
+- Le capital de départ transmis au moteur est 0 USD par défaut. La variable `BORIS_AVAILABLE_CAPITAL_USD` ne doit être augmentée qu'après vérification manuelle du solde spot réellement disponible.
+
+## Travaux restants
+1. Ajouter/valider les secrets `NEWS_API_KEY`, `GEMINI_API_KEY_CRYPTO`, `TELEGRAM_BOT_TOKEN` et `TELEGRAM_CHAT_ID`.
+2. Déployer le Worker Cloudflare avec un jeton GitHub limité au dépôt personnel et vérifier les quatre Cron Triggers.
+3. Exécuter le test réel Kraken + Telegram depuis Actions.
+4. Ajouter une lecture privée Kraken strictement read-only pour vérifier le solde et les positions (sans endpoint de trading).
+5. Développer la décision SELL/HOLD fondée sur les positions réelles et le prix de revient.
+6. Ajouter une persistance et une déduplication des signaux pour éviter les notifications répétées.
+7. Ajouter un journal de signaux et un paper trading avec frais/spread.
+8. Réaliser une période de validation sans argent réel avant toute utilisation opérationnelle.
+
+## Profil de départ
 - Pays : Burkina Faso
 - Plateforme : Kraken
 - Expérience : débutant
 - Risque : modéré
-- Capital actuel : 0 USD (à mettre à jour uniquement avec solde réel vérifié)
-- Versement mensuel indicatif : 25–50 USD (jamais traité comme disponible)
+- Capital actuel connu : 0 USD (à actualiser uniquement après vérification réelle)
+- Versements mensuels envisagés : 25–50 USD ; jamais considérés comme disponibles avant dépôt.
