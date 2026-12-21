@@ -135,5 +135,7 @@ jobs:
           RECIPIENT_EMAIL: ${{ vars.RECIPIENT_EMAIL }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BORIS_KRAKEN_PAIRS: ${{ vars.BORIS_KRAKEN_PAIRS || 'XBTUSD,ETHUSD' }}
+          BORIS_KRAKEN_SPREAD_WARNING_PCT: ${{ vars.BORIS_KRAKEN_SPREAD_WARNING_PCT || '0.5' }}
           # No social credentials: conversion signals on thin books are personal,
           # and src/index.ts does not post from this mode regardless.
