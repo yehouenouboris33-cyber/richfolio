@@ -65,7 +65,7 @@ export function evaluateKrakenOpportunity(
           : 0;
   const atrPct = (technical.daily.atr14 / market.last) * 100;
   const rewardRiskScore = atrPct > 0 && atrPct <= 5 ? 10 : atrPct <= 8 ? 5 : 0;
-  const bearishFundamentals = fundamentalAvailable && fundamentalNews <= 3;
+  const bearishFundamentals = fundamentalAvailable && fundamentalNews <= 5;
   const exposureVerified = options.exposureVerified === true;
   const falseSignalRisk =
     !exposureVerified ||
