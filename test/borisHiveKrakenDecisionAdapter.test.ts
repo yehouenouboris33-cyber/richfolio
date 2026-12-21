@@ -1,0 +1,59 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { evaluateKrakenOpportunity } from "../src/hive/krakenDecisionAdapter.js";
+import type { KrakenWatchSnapshot } from "../src/hive/krakenMonitor.js";
+import type { MultiTimeframeAnalysis } from "../src/hive/technicalAnalysis.js";
+
+const market: KrakenWatchSnapshot = {
+  pair: "XBTUSD",
+  last: 100,
+  bid: 99.95,
+  ask: 100.05,
+  spreadPct: 0.1,
+  volume24h: 1000,
+  high24h: 102,
+  low24h: 98,
+  ordermin: 0.0001,
+  costmin: 0.5,
+  status: "online",
+  meta: { fetchedAt: "2026-12-21T00:00:00.000Z", freshnessMs: 10 },
+};
+
+const timeframe = {
+  trend: "bullish" as const,
+  momentum: "positive" as const,
+  close: 100,
+  ema20: 99,
+  ema50: 98,
+  rsi14: 60,
+  atr14: 2,
+  averageVolume20: 100,
+  latestVolume: 150,
+  candlesUsed: 100,
+};
+
+const technical: MultiTimeframeAnalysis = {
+  hourly: timeframe,
+  fourHourly: timeframe,
+  daily: timeframe,
+  alignment: "bullish",
+};
+
+describe("BORIS HIVE Kraken decision adapter", () => {
+  it("never recommends a trade while fundamental/news data is missing", () => {
+    const result = evaluateKrakenOpportunity(market, technical, {
+      availableCapitalUsd: 1000,
+    });
+    assert.equal(result.decision, "WAIT");
+    assert.equal(result.totalScore, 85);
+  });
+
+  it("blocks a trade when verified capital is zero", () => {
+    const result = evaluateKrakenOpportunity(market, technical, {
+      availableCapitalUsd: 0,
+      fundamentalNewsScore: 15,
+    });
+    assert.equal(result.decision, "NO TRADE");
+    assert.equal(result.riskResult.allowedSizeUsd, 0);
+  });
+});
