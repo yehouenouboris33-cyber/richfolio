@@ -141,9 +141,9 @@ export async function runKrakenWatch(
                   : null;
         const balanceKeys =
           asset === "BTC"
-            ? ["XXBT", "XBT", "BTC"]
+            ? ["XXBT", "XBT", "BTC", "XXBT.F", "XXBT.S", "XXBT.M", "XXBT.B"]
             : asset === "ETH"
-              ? ["XETH", "ETH"]
+              ? ["XETH", "ETH", "XETH.F", "XETH.S", "XETH.M", "XETH.B"]
               : [];
         const existingQuantity = balanceKeys.reduce(
           (sum, key) => sum + (assetBalances[key] ?? 0),
