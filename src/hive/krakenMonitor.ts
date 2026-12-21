@@ -148,16 +148,27 @@ export async function runKrakenWatch(
                 : sentiment === "bearish"
                   ? 0
                   : null;
-        const balanceKeys =
+        const baseAssetKeys =
           asset === "BTC"
-            ? ["XXBT", "XBT", "BTC", "XXBT.F", "XXBT.S", "XXBT.M", "XXBT.B"]
+            ? ["XXBT", "XBT", "BTC"]
             : asset === "ETH"
-              ? ["XETH", "ETH", "XETH.F", "XETH.S", "XETH.M", "XETH.B"]
+              ? ["XETH", "ETH"]
               : [];
-        const existingQuantity = balanceKeys.reduce(
-          (sum, key) => sum + (assetBalances[key] ?? 0),
-          0,
+        const earnAssetKeys =
+          asset === "BTC"
+            ? ["XXBT.F", "XXBT.S", "XXBT.M", "XXBT.B", "XBT.F", "BTC.F"]
+            : asset === "ETH"
+              ? ["XETH.F", "XETH.S", "XETH.M", "XETH.B", "ETH.F"]
+              : [];
+        const baseAssetKey = baseAssetKeys.find(
+          (key) => assetBalances[key] !== undefined,
         );
+        const existingQuantity =
+          (baseAssetKey ? assetBalances[baseAssetKey] : 0) +
+          earnAssetKeys.reduce(
+            (sum, key) => sum + (assetBalances[key] ?? 0),
+            0,
+          );
         const existingExposureUsd = existingQuantity * snapshot.last;
         let takerFeePct: number | null = null;
         if (process.env.KRAKEN_API_KEY && process.env.KRAKEN_API_SECRET) {
