@@ -6,7 +6,10 @@
  * Market alerts are sent only for unavailable data, non-online pairs, or wide spreads.
  */
 import { getMarketSnapshot } from "../kraken/client.js";
-import { getAvailableUsdBalance } from "../kraken/privateClient.js";
+import {
+  getAvailableUsdBalance,
+  getTakerFeePct,
+} from "../kraken/privateClient.js";
 import { getKrakenTechnicalSnapshot } from "./technicalAnalysis.js";
 import { evaluateKrakenOpportunity } from "./krakenDecisionAdapter.js";
 import {
@@ -156,9 +159,24 @@ export async function runKrakenWatch(
           0,
         );
         const existingExposureUsd = existingQuantity * snapshot.last;
+        let takerFeePct: number | null = null;
+        if (process.env.KRAKEN_API_KEY && process.env.KRAKEN_API_SECRET) {
+          try {
+            takerFeePct = await getTakerFeePct(snapshot.pair);
+            console.log(
+              `BORIS Kraken taker fee ${snapshot.pair}: ${takerFeePct.toFixed(4)}%`,
+            );
+          } catch (error) {
+            const reason =
+              error instanceof Error ? error.message : "Unknown fee lookup error";
+            failures.push({ pair: `${pair} FEES`, reason });
+            console.warn(`BORIS Kraken fee lookup failed for ${pair}: ${reason}`);
+          }
+        }
         const decision = evaluateKrakenOpportunity(snapshot, technical, {
           availableCapitalUsd,
-          estimatedFeesPct: Number(process.env.BORIS_KRAKEN_FEE_PCT ?? 0.26),
+          estimatedFeesPct: takerFeePct ?? 0.26,
+          feeVerified: takerFeePct !== null,
           fundamentalNewsScore,
           existingExposureUsd,
           exposureVerified: accountBalancesVerified && asset !== null,
