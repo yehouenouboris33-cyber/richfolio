@@ -56,26 +56,36 @@ export async function getMarketSnapshot(pair: string) {
     !Array.isArray(ticker.l) ||
     ticker.a.length === 0 ||
     ticker.b.length === 0 ||
-    ticker.c.length === 0
+    ticker.c.length === 0 ||
+    ticker.v.length < 2 ||
+    ticker.h.length < 2 ||
+    ticker.l.length < 2
   ) {
     throw new Error(`Incomplete ticker data for ${resolved.krakenPair}`);
   }
   const last = Number(ticker.c[0]);
   const bid = Number(ticker.b[0]);
   const ask = Number(ticker.a[0]);
+  const volume24h = Number(ticker.v[1]);
+  const high24h = Number(ticker.h[1]);
+  const low24h = Number(ticker.l[1]);
   if (
     ![last, bid, ask].every(Number.isFinite) ||
     last <= 0 ||
     bid <= 0 ||
     ask <= 0 ||
-    ask < bid
+    ask < bid ||
+    ![volume24h, high24h, low24h].every(Number.isFinite) ||
+    volume24h < 0 ||
+    low24h <= 0 ||
+    high24h < low24h
   ) {
     throw new Error("Invalid Kraken ticker values");
   }
   return {
     pair: resolved.krakenPair, last, bid, ask,
     spreadPct: ((ask - bid) / last) * 100,
-    volume24h: Number(ticker.v[1]), high24h: Number(ticker.h[1]), low24h: Number(ticker.l[1]),
+    volume24h, high24h, low24h,
     ordermin: resolved.info.ordermin ? Number(resolved.info.ordermin) : null,
     costmin: resolved.info.costmin ? Number(resolved.info.costmin) : null,
     status: resolved.info.status ?? null, meta,
