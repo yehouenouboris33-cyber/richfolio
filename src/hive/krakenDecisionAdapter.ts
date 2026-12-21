@@ -72,13 +72,20 @@ export function evaluateKrakenOpportunity(
     options.feeVerified === true &&
     Number.isFinite(options.estimatedFeesPct) &&
     (options.estimatedFeesPct as number) >= 0;
+  const orderMinimumsVerified =
+    Number.isFinite(market.ordermin) &&
+    (market.ordermin as number) > 0 &&
+    Number.isFinite(market.costmin) &&
+    (market.costmin as number) >= 0;
   const marketDataValid =
     market.status === "online" &&
     Number.isFinite(market.spreadPct) &&
     market.spreadPct >= 0 &&
-    market.spreadPct <= 0.5;
+    market.spreadPct <= 0.5 &&
+    orderMinimumsVerified;
   const falseSignalRisk =
     !marketDataValid ||
+    !orderMinimumsVerified ||
     !exposureVerified ||
     !feeVerified ||
     technical.alignment !== "bullish" ||
@@ -94,7 +101,11 @@ export function evaluateKrakenOpportunity(
   // verdict. Missing news credentials or an unavailable verdict keeps the
   // data-quality gate closed; technical-only signals are never promoted.
   const dataQuality =
-    fundamentalAvailable && exposureVerified && feeVerified && marketDataValid
+    fundamentalAvailable &&
+    exposureVerified &&
+    feeVerified &&
+    marketDataValid &&
+    orderMinimumsVerified
       ? 75
       : 45;
   const invalidationPrice = Math.max(
