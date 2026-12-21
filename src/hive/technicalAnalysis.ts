@@ -77,22 +77,34 @@ function atr(candles: Candle[], period = 14): number {
       Math.abs(candle.low - previousClose),
     );
   });
-  return ranges.slice(0, period).reduce((sum, value) => sum + value, 0) / period;
+  let average = ranges
+    .slice(0, period)
+    .reduce((sum, value) => sum + value, 0) / period;
+  for (let index = period; index < ranges.length; index++) {
+    average = (average * (period - 1) + ranges[index]) / period;
+  }
+  return average;
 }
 
 export function analyzeCandles(candles: Candle[]): TimeframeAnalysis {
   if (candles.length < 51) {
     throw new Error("At least 51 closed candles are required for EMA50 analysis");
   }
-  for (const candle of candles) {
+  for (let index = 0; index < candles.length; index++) {
+    const candle = candles[index];
     if (
+      (index > 0 && candle.time <= candles[index - 1].time) ||
       ![candle.time, candle.open, candle.high, candle.low, candle.close, candle.volume].every(Number.isFinite) ||
       candle.open <= 0 ||
       candle.high <= 0 ||
       candle.low <= 0 ||
       candle.close <= 0 ||
       candle.volume < 0 ||
-      candle.high < candle.low
+      candle.high < candle.low ||
+      candle.open < candle.low ||
+      candle.open > candle.high ||
+      candle.close < candle.low ||
+      candle.close > candle.high
     ) {
       throw new Error("Invalid OHLC candle data");
     }
