@@ -117,7 +117,7 @@ jobs:
       # branch every scheduled run takes; only an explicit manual `smoke`
       # selection goes the other way.
       - name: Crypto cross-pair check
-        if: github.event.inputs.mode != 'smoke'
+        if: github.event_name == 'repository_dispatch' || github.event.inputs.mode == 'crypto'
         run: npm run crypto
         env:
           # Separate Gemini key so the 8x/day cadence has its own ~20 req/day
