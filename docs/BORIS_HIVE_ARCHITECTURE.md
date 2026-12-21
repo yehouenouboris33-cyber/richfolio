@@ -17,6 +17,7 @@ Infrastructure d'intelligence financière modulaire, sécurisée et auditable co
 | Module | Fichier | Rôle |
 |---|---|---|
 | Kraken Client | `src/kraken/client.ts` | Ticker, AssetPairs, OHLC et récupération des bougies clôturées |
+| Kraken Private Client | `src/kraken/privateClient.ts` | BalanceEx en lecture seule ; calcule le solde USD disponible |
 | Technical Analysis | `src/hive/technicalAnalysis.ts` | EMA20/EMA50, RSI14, ATR14 et alignement H1/H4/D1 |
 | Kraken Monitor | `src/hive/krakenMonitor.ts` | Surveillance du spread, statut du marché et qualité des données |
 | Kraken Decision Adapter | `src/hive/krakenDecisionAdapter.ts` | Relie les données Kraken aux moteurs de décision et de risque |
@@ -46,13 +47,14 @@ Une analyse technique seule ne peut pas déclencher BUY : un verdict de sentimen
 - Le workflow Crypto Monitor exécute le module Kraken lors des événements crypto.
 - Le planificateur Cloudflare doit cibler `yehouenouboris33-cyber/richfolio`.
 - Le workflow manuel `boris-test` permet de vérifier Kraken + Telegram.
-- Le capital de départ transmis au moteur est 0 USD par défaut. La variable `BORIS_AVAILABLE_CAPITAL_USD` ne doit être augmentée qu'après vérification manuelle du solde spot réellement disponible.
+- Le solde USD disponible est lu via Kraken BalanceEx. Sans clés privées read-only valides, le capital reste à 0 USD et toute recommandation d'achat est bloquée.
+- La clé Kraken doit avoir uniquement la permission `Funds → Query` ; ne jamais activer les permissions d'ordre, de trading ou de retrait.
 
 ## Travaux restants
-1. Ajouter/valider les secrets `NEWS_API_KEY`, `GEMINI_API_KEY_CRYPTO`, `TELEGRAM_BOT_TOKEN` et `TELEGRAM_CHAT_ID`.
+1. Ajouter/valider les secrets `KRAKEN_API_KEY`, `KRAKEN_API_SECRET` (permission Funds → Query uniquement), `NEWS_API_KEY`, `GEMINI_API_KEY_CRYPTO`, `TELEGRAM_BOT_TOKEN` et `TELEGRAM_CHAT_ID`.
 2. Déployer le Worker Cloudflare avec un jeton GitHub limité au dépôt personnel et vérifier les quatre Cron Triggers.
 3. Exécuter le test réel Kraken + Telegram depuis Actions.
-4. Ajouter une lecture privée Kraken strictement read-only pour vérifier le solde et les positions (sans endpoint de trading).
+4. Valider la lecture BalanceEx read-only du solde USD, puis ajouter la lecture des positions et du prix de revient (sans endpoint de trading).
 5. Développer la décision SELL/HOLD fondée sur les positions réelles et le prix de revient.
 6. Ajouter une persistance et une déduplication des signaux pour éviter les notifications répétées.
 7. Ajouter un journal de signaux et un paper trading avec frais/spread.
