@@ -30,5 +30,10 @@ export async function sendBorisNotification(text: string): Promise<boolean> {
   return true;
 }
 export function formatNoOpportunity(): string {
-  return ["BORIS WEALTH HIVE INTELLIGENCE PRO", "", "AUCUNE OPPORTUNITÉ VALIDÉE.", "CAPITAL PRÉSERVÉ."].join("\n");
+  return [
+    "BORIS WEALTH HIVE INTELLIGENCE PRO",
+    "",
+    "AUCUNE OPPORTUNITÉ VALIDÉE.",
+    "CAPITAL PRÉSERVÉ.",
+  ].join("\n");
 }

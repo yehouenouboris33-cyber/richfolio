@@ -23,10 +23,7 @@ export interface SignalObservation {
   price: number;
 }
 
-const DEFAULT_PATH = resolve(
-  process.cwd(),
-  "state/boris-kraken-signals.json",
-);
+const DEFAULT_PATH = resolve(process.cwd(), "state/boris-kraken-signals.json");
 
 const ACTIONABLE = new Set<Decision>(["BUY", "STRONG BUY", "SELL"]);
 
@@ -45,9 +42,7 @@ export function shouldNotifySignal(
   }
   if (previous.lastNotifiedDecision !== next.decision) return true;
 
-  return (
-    next.score >= (previous.lastNotifiedScore ?? previous.lastObservedScore) + 10
-  );
+  return next.score >= (previous.lastNotifiedScore ?? previous.lastObservedScore) + 10;
 }
 
 export function readSignalState(path = DEFAULT_PATH): SignalState {

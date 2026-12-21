@@ -6,17 +6,10 @@
  * Market alerts are sent only for unavailable data, non-online pairs, or wide spreads.
  */
 import { getMarketSnapshot } from "../kraken/client.js";
-import {
-  getAvailableUsdBalance,
-  getTakerFeePct,
-} from "../kraken/privateClient.js";
+import { getAvailableUsdBalance, getTakerFeePct } from "../kraken/privateClient.js";
 import { getKrakenTechnicalSnapshot } from "./technicalAnalysis.js";
 import { evaluateKrakenOpportunity } from "./krakenDecisionAdapter.js";
-import {
-  readSignalState,
-  shouldNotifySignal,
-  writeSignalState,
-} from "./signalState.js";
+import { readSignalState, shouldNotifySignal, writeSignalState } from "./signalState.js";
 import { sendBorisNotification } from "./telegramBoris.js";
 
 export interface KrakenWatchSnapshot {
@@ -63,7 +56,10 @@ export function buildKrakenWatchAlert(
   for (const failure of failures) {
     lines.push("", `${failure.pair} : données indisponibles — ${failure.reason}`);
   }
-  lines.push("", "ACTION : vérifier les données et les conditions du marché. Pas de recommandation d'achat/vente.");
+  lines.push(
+    "",
+    "ACTION : vérifier les données et les conditions du marché. Pas de recommandation d'achat/vente.",
+  );
   return lines.join("\n");
 }
 
@@ -94,8 +90,7 @@ export async function runKrakenWatch(
         `BORIS Kraken available USD balance: ${availableCapitalUsd.toFixed(2)} USD (${balance.asset ?? "no USD wallet"})`,
       );
     } catch (error) {
-      const reason =
-        error instanceof Error ? error.message : "Unknown balance error";
+      const reason = error instanceof Error ? error.message : "Unknown balance error";
       failures.push({ pair: "KRAKEN BALANCE", reason });
       console.warn("BORIS Kraken balance check failed:", reason);
     }
@@ -149,37 +144,25 @@ export async function runKrakenWatch(
                   ? 0
                   : null;
         const baseAssetKeys =
-          asset === "BTC"
-            ? ["XXBT", "XBT", "BTC"]
-            : asset === "ETH"
-              ? ["XETH", "ETH"]
-              : [];
+          asset === "BTC" ? ["XXBT", "XBT", "BTC"] : asset === "ETH" ? ["XETH", "ETH"] : [];
         const earnAssetKeys =
           asset === "BTC"
             ? ["XXBT.F", "XXBT.S", "XXBT.M", "XXBT.B", "XBT.F", "BTC.F"]
             : asset === "ETH"
               ? ["XETH.F", "XETH.S", "XETH.M", "XETH.B", "ETH.F"]
               : [];
-        const baseAssetKey = baseAssetKeys.find(
-          (key) => assetBalances[key] !== undefined,
-        );
+        const baseAssetKey = baseAssetKeys.find((key) => assetBalances[key] !== undefined);
         const existingQuantity =
           (baseAssetKey ? assetBalances[baseAssetKey] : 0) +
-          earnAssetKeys.reduce(
-            (sum, key) => sum + (assetBalances[key] ?? 0),
-            0,
-          );
+          earnAssetKeys.reduce((sum, key) => sum + (assetBalances[key] ?? 0), 0);
         const existingExposureUsd = existingQuantity * snapshot.last;
         let takerFeePct: number | null = null;
         if (process.env.KRAKEN_API_KEY && process.env.KRAKEN_API_SECRET) {
           try {
             takerFeePct = await getTakerFeePct(snapshot.pair);
-            console.log(
-              `BORIS Kraken taker fee ${snapshot.pair}: ${takerFeePct.toFixed(4)}%`,
-            );
+            console.log(`BORIS Kraken taker fee ${snapshot.pair}: ${takerFeePct.toFixed(4)}%`);
           } catch (error) {
-            const reason =
-              error instanceof Error ? error.message : "Unknown fee lookup error";
+            const reason = error instanceof Error ? error.message : "Unknown fee lookup error";
             failures.push({ pair: `${pair} FEES`, reason });
             console.warn(`BORIS Kraken fee lookup failed for ${pair}: ${reason}`);
           }
@@ -212,9 +195,7 @@ export async function runKrakenWatch(
             lastNotifiedDecision = decision.decision;
             lastNotifiedScore = decision.totalScore;
             lastNotifiedAt = new Date().toISOString();
-            console.log(
-              `BORIS Kraken ${decision.decision} notification sent for ${snapshot.pair}`,
-            );
+            console.log(`BORIS Kraken ${decision.decision} notification sent for ${snapshot.pair}`);
           } else {
             console.log(
               `BORIS Kraken ${decision.decision} notification not sent (Telegram not configured); it will be retried`,
@@ -231,8 +212,7 @@ export async function runKrakenWatch(
           ...(lastNotifiedAt ? { lastNotifiedAt } : {}),
         };
       } catch (error) {
-        const reason =
-          error instanceof Error ? error.message : "Unknown technical-analysis error";
+        const reason = error instanceof Error ? error.message : "Unknown technical-analysis error";
         failures.push({ pair: `${pair} OHLC`, reason });
         console.warn(`BORIS Kraken technical analysis failed for ${pair}: ${reason}`);
       }
@@ -248,14 +228,20 @@ export async function runKrakenWatch(
   const alert = buildKrakenWatchAlert(snapshots, failures, spreadWarningPct);
   if (alert) {
     const sent = await sendBorisNotification(alert);
-    console.log(sent ? "BORIS Kraken alert sent to Telegram" : "BORIS Kraken alert not sent (Telegram not configured)");
+    console.log(
+      sent
+        ? "BORIS Kraken alert sent to Telegram"
+        : "BORIS Kraken alert not sent (Telegram not configured)",
+    );
   } else {
     console.log("BORIS Kraken watch: no market-data or spread warnings");
   }
 
   return {
     checked: snapshots.length,
-    warnings: snapshots.filter((item) => item.status !== "online" || item.spreadPct > spreadWarningPct).length,
+    warnings: snapshots.filter(
+      (item) => item.status !== "online" || item.spreadPct > spreadWarningPct,
+    ).length,
     failures: failures.length,
   };
 }

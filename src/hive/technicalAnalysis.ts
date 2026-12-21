@@ -40,10 +40,9 @@ function ema(values: number[], period: number): number {
   if (values.length < period) throw new Error(`EMA${period} requires at least ${period} values`);
   const seed = values.slice(0, period).reduce((sum, value) => sum + value, 0) / period;
   const multiplier = 2 / (period + 1);
-  return values.slice(period).reduce(
-    (previous, value) => value * multiplier + previous * (1 - multiplier),
-    seed,
-  );
+  return values
+    .slice(period)
+    .reduce((previous, value) => value * multiplier + previous * (1 - multiplier), seed);
 }
 
 function rsi(values: number[], period = 14): number {
@@ -68,7 +67,8 @@ function rsi(values: number[], period = 14): number {
 }
 
 function atr(candles: Candle[], period = 14): number {
-  if (candles.length <= period) throw new Error(`ATR${period} requires more than ${period} candles`);
+  if (candles.length <= period)
+    throw new Error(`ATR${period} requires more than ${period} candles`);
   const ranges = candles.slice(1).map((candle, index) => {
     const previousClose = candles[index].close;
     return Math.max(
@@ -77,9 +77,7 @@ function atr(candles: Candle[], period = 14): number {
       Math.abs(candle.low - previousClose),
     );
   });
-  let average = ranges
-    .slice(0, period)
-    .reduce((sum, value) => sum + value, 0) / period;
+  let average = ranges.slice(0, period).reduce((sum, value) => sum + value, 0) / period;
   for (let index = period; index < ranges.length; index++) {
     average = (average * (period - 1) + ranges[index]) / period;
   }
@@ -94,7 +92,9 @@ export function analyzeCandles(candles: Candle[]): TimeframeAnalysis {
     const candle = candles[index];
     if (
       (index > 0 && candle.time <= candles[index - 1].time) ||
-      ![candle.time, candle.open, candle.high, candle.low, candle.close, candle.volume].every(Number.isFinite) ||
+      ![candle.time, candle.open, candle.high, candle.low, candle.close, candle.volume].every(
+        Number.isFinite,
+      ) ||
       candle.open <= 0 ||
       candle.high <= 0 ||
       candle.low <= 0 ||
@@ -159,12 +159,11 @@ export function analyzeMultiTimeframe(input: {
   const fourHourly = analyzeCandles(input.fourHourly);
   const daily = analyzeCandles(input.daily);
   const trends = [hourly.trend, fourHourly.trend, daily.trend];
-  const alignment =
-    trends.every((trend) => trend === "bullish")
-      ? "bullish"
-      : trends.every((trend) => trend === "bearish")
-        ? "bearish"
-        : "mixed";
+  const alignment = trends.every((trend) => trend === "bullish")
+    ? "bullish"
+    : trends.every((trend) => trend === "bearish")
+      ? "bearish"
+      : "mixed";
   return { hourly, fourHourly, daily, alignment };
 }
 

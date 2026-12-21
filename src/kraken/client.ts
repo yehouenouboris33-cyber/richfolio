@@ -3,37 +3,83 @@
  * No API keys and no order-placement endpoints are used.
  */
 const KRAKEN_PUBLIC = "https://api.kraken.com/0/public";
-export interface KrakenMeta { origin: "kraken-public"; fetchedAt: string; freshnessMs: number; endpoint: string; }
-export interface KrakenResponse<T> { error: string[]; result: T; meta: KrakenMeta; }
+export interface KrakenMeta {
+  origin: "kraken-public";
+  fetchedAt: string;
+  freshnessMs: number;
+  endpoint: string;
+}
+export interface KrakenResponse<T> {
+  error: string[];
+  result: T;
+  meta: KrakenMeta;
+}
 export interface AssetPairInfo {
-  altname: string; wsname?: string; base: string; quote: string;
-  pair_decimals: number; lot_decimals: number; ordermin?: string;
-  costmin?: string; tick_size?: string; status?: string;
+  altname: string;
+  wsname?: string;
+  base: string;
+  quote: string;
+  pair_decimals: number;
+  lot_decimals: number;
+  ordermin?: string;
+  costmin?: string;
+  tick_size?: string;
+  status?: string;
 }
 export interface TickerInfo {
-  a: [string, string, string]; b: [string, string, string];
-  c: [string, string]; v: [string, string]; p: [string, string];
-  t: [number, number]; l: [string, string]; h: [string, string]; o: string;
+  a: [string, string, string];
+  b: [string, string, string];
+  c: [string, string];
+  v: [string, string];
+  p: [string, string];
+  t: [number, number];
+  l: [string, string];
+  h: [string, string];
+  o: string;
 }
-async function publicGet<T>(endpoint: string, params: Record<string, string> = {}): Promise<KrakenResponse<T>> {
+async function publicGet<T>(
+  endpoint: string,
+  params: Record<string, string> = {},
+): Promise<KrakenResponse<T>> {
   const start = Date.now();
   const qs = new URLSearchParams(params).toString();
   const url = `${KRAKEN_PUBLIC}/${endpoint}${qs ? `?${qs}` : ""}`;
-  const res = await fetch(url, { method: "GET", headers: { Accept: "application/json", "User-Agent": "BorisWealthHive/0.1" } });
+  const res = await fetch(url, {
+    method: "GET",
+    headers: { Accept: "application/json", "User-Agent": "BorisWealthHive/0.1" },
+  });
   if (!res.ok) throw new Error(`Kraken HTTP ${res.status} on ${endpoint}`);
-  const json = await res.json() as { error: string[]; result: T };
-  if (json.error?.length) throw new Error(`Kraken API error on ${endpoint}: ${json.error.join("; ")}`);
-  return { error: json.error ?? [], result: json.result, meta: { origin: "kraken-public", fetchedAt: new Date().toISOString(), freshnessMs: Date.now() - start, endpoint } };
+  const json = (await res.json()) as { error: string[]; result: T };
+  if (json.error?.length)
+    throw new Error(`Kraken API error on ${endpoint}: ${json.error.join("; ")}`);
+  return {
+    error: json.error ?? [],
+    result: json.result,
+    meta: {
+      origin: "kraken-public",
+      fetchedAt: new Date().toISOString(),
+      freshnessMs: Date.now() - start,
+      endpoint,
+    },
+  };
 }
-export async function getSystemStatus() { return publicGet<{ status: string; timestamp: string }>("SystemStatus"); }
-export async function getAssetPairs(pair?: string) { return publicGet<Record<string, AssetPairInfo>>("AssetPairs", pair ? { pair } : {}); }
-export async function getTicker(pair: string) { return publicGet<Record<string, TickerInfo>>("Ticker", { pair }); }
+export async function getSystemStatus() {
+  return publicGet<{ status: string; timestamp: string }>("SystemStatus");
+}
+export async function getAssetPairs(pair?: string) {
+  return publicGet<Record<string, AssetPairInfo>>("AssetPairs", pair ? { pair } : {});
+}
+export async function getTicker(pair: string) {
+  return publicGet<Record<string, TickerInfo>>("Ticker", { pair });
+}
 export async function getOHLC(pair: string, interval = 1440, since?: number) {
   const params: Record<string, string> = { pair, interval: String(interval) };
   if (since != null) params.since = String(since);
   return publicGet<Record<string, unknown>>("OHLC", params);
 }
-export async function getDepth(pair: string, count = 10) { return publicGet("Depth", { pair, count: String(count) }); }
+export async function getDepth(pair: string, count = 10) {
+  return publicGet("Depth", { pair, count: String(count) });
+}
 export async function resolvePair(humanPair: string) {
   const normalized = humanPair.replace("/", "").toUpperCase().replace("BTC", "XBT");
   const { result, meta } = await getAssetPairs(normalized);
@@ -77,12 +123,18 @@ export async function getMarketSnapshot(pair: string) {
     throw new Error("Invalid Kraken ticker values");
   }
   return {
-    pair: resolved.krakenPair, last, bid, ask,
+    pair: resolved.krakenPair,
+    last,
+    bid,
+    ask,
     spreadPct: ((ask - bid) / last) * 100,
-    volume24h, high24h, low24h,
+    volume24h,
+    high24h,
+    low24h,
     ordermin: resolved.info.ordermin ? Number(resolved.info.ordermin) : null,
     costmin: resolved.info.costmin ? Number(resolved.info.costmin) : null,
-    status: resolved.info.status ?? null, meta,
+    status: resolved.info.status ?? null,
+    meta,
   };
 }
 

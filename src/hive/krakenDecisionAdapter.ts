@@ -27,8 +27,7 @@ export function evaluateKrakenOpportunity(
   options: KrakenDecisionOptions = {},
 ): HiveDecision {
   const fundamentalAvailable =
-    options.fundamentalNewsScore != null &&
-    Number.isFinite(options.fundamentalNewsScore);
+    options.fundamentalNewsScore != null && Number.isFinite(options.fundamentalNewsScore);
   const fundamentalNews = fundamentalAvailable
     ? Math.max(0, Math.min(15, options.fundamentalNewsScore as number))
     : 0;
@@ -43,27 +42,16 @@ export function evaluateKrakenOpportunity(
     technical.fourHourly.momentum === "positive" &&
     volumeRatio >= 1.2
       ? 20
-      : technical.hourly.momentum === "positive" &&
-          technical.fourHourly.momentum === "positive"
+      : technical.hourly.momentum === "positive" && technical.fourHourly.momentum === "positive"
         ? 15
         : technical.hourly.momentum === "overbought" ||
             technical.fourHourly.momentum === "overbought"
           ? 8
           : 5;
   const timeframeScore =
-    technical.alignment === "bullish"
-      ? 15
-      : technical.alignment === "mixed"
-        ? 7
-        : 0;
+    technical.alignment === "bullish" ? 15 : technical.alignment === "mixed" ? 7 : 0;
   const liquidityScore =
-    market.spreadPct <= 0.15
-      ? 15
-      : market.spreadPct <= 0.5
-        ? 10
-        : market.spreadPct <= 1
-          ? 5
-          : 0;
+    market.spreadPct <= 0.15 ? 15 : market.spreadPct <= 0.5 ? 10 : market.spreadPct <= 1 ? 5 : 0;
   const atrPct = (technical.daily.atr14 / market.last) * 100;
   const rewardRiskScore = atrPct > 0 && atrPct <= 5 ? 10 : atrPct <= 8 ? 5 : 0;
   const bearishFundamentals = fundamentalAvailable && fundamentalNews <= 5;
@@ -108,10 +96,7 @@ export function evaluateKrakenOpportunity(
     orderMinimumsVerified
       ? 75
       : 45;
-  const invalidationPrice = Math.max(
-    market.last - 2 * technical.daily.atr14,
-    market.last * 0.5,
-  );
+  const invalidationPrice = Math.max(market.last - 2 * technical.daily.atr14, market.last * 0.5);
 
   return makeDecision({
     asset: market.pair,

@@ -31,17 +31,16 @@ export function createKrakenSignature(
   postData: string,
   apiSecret: string,
 ): string {
-  const payloadHash = createHash("sha256").update(nonce + postData).digest();
+  const payloadHash = createHash("sha256")
+    .update(nonce + postData)
+    .digest();
   return createHmac("sha512", Buffer.from(apiSecret, "base64"))
     .update(path)
     .update(payloadHash)
     .digest("base64");
 }
 
-async function privatePost<T>(
-  endpoint: string,
-  params: Record<string, string> = {},
-): Promise<T> {
+async function privatePost<T>(endpoint: string, params: Record<string, string> = {}): Promise<T> {
   const apiKey = process.env.KRAKEN_API_KEY;
   const apiSecret = process.env.KRAKEN_API_SECRET;
   if (!apiKey || !apiSecret) {
@@ -120,7 +119,6 @@ export async function getAvailableUsdBalance(): Promise<AvailableUsdBalance> {
     fetchedAt: new Date().toISOString(),
   };
 }
-
 
 export interface KrakenPairFee {
   fee: string;

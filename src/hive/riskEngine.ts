@@ -52,10 +52,7 @@ export function evaluateRisk(input: RiskInput): RiskResult {
       allowedSizeUsd: 0,
       reason: "CAPITAL INSUFFISANT — solde vérifié = 0 USD",
       riskAmountUsd: 0,
-      notes: [
-        "Aucun capital disponible.",
-        "Un versement prévu n'est jamais un solde disponible.",
-      ],
+      notes: ["Aucun capital disponible.", "Un versement prévu n'est jamais un solde disponible."],
     };
   }
 
@@ -114,14 +111,11 @@ export function evaluateRisk(input: RiskInput): RiskResult {
       allowedSizeUsd: 0,
       reason: "Niveau d'invalidation invalide pour une position spot longue",
       riskAmountUsd: Math.round(capital * riskPct * 100) / 100,
-      notes: [
-        "Le niveau d'invalidation doit être strictement inférieur au prix d'entrée.",
-      ],
+      notes: ["Le niveau d'invalidation doit être strictement inférieur au prix d'entrée."],
     };
   }
 
-  const stopDistance =
-    (input.entryPrice - input.invalidationPrice) / input.entryPrice;
+  const stopDistance = (input.entryPrice - input.invalidationPrice) / input.entryPrice;
   if (stopDistance <= 0 || !Number.isFinite(stopDistance)) {
     return blocked("Distance d'invalidation invalide", [
       "Impossible de calculer la taille de position.",
@@ -133,10 +127,7 @@ export function evaluateRisk(input: RiskInput): RiskResult {
   // distance. The cash cap also reserves the entry-side fee and half-spread.
   const effectiveLossPct = stopDistance + 2 * feesPct + spreadPct;
   const sizeByRisk = riskAmount / effectiveLossPct;
-  const maxByCapital = Math.max(
-    0,
-    capital * maxPosPct - existingExposure,
-  );
+  const maxByCapital = Math.max(0, capital * maxPosPct - existingExposure);
   const entryCashBuffer = 1 + feesPct + spreadPct / 2;
   let allowed = Math.min(sizeByRisk, maxByCapital / entryCashBuffer);
 
@@ -147,9 +138,7 @@ export function evaluateRisk(input: RiskInput): RiskResult {
   if (ordermin !== null) {
     const minNotional = ordermin * input.entryPrice;
     if (allowed < minNotional) {
-      notes.push(
-        `Taille calculée < ordermin Kraken (≈ ${minNotional.toFixed(2)} USD)`,
-      );
+      notes.push(`Taille calculée < ordermin Kraken (≈ ${minNotional.toFixed(2)} USD)`);
       allowed = 0;
     }
   }
@@ -174,9 +163,5 @@ export function evaluateRisk(input: RiskInput): RiskResult {
 }
 
 export function isTradeAllowed(result: RiskResult): boolean {
-  return (
-    result.decision !== "NO TRADE" &&
-    result.decision !== "WAIT" &&
-    result.allowedSizeUsd > 0
-  );
+  return result.decision !== "NO TRADE" && result.decision !== "WAIT" && result.allowedSizeUsd > 0;
 }

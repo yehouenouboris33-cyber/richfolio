@@ -236,10 +236,10 @@ ${
 
 // ── Send email ──────────────────────────────────────────────────────
 export async function sendIntradayAlert(alerts: IntradayAlert[]): Promise<void> {
-      if (!resend) {
-      console.log("Resend not configured — skipping intraday email.");
-      return;
-      }
+  if (!resend) {
+    console.log("Resend not configured — skipping intraday email.");
+    return;
+  }
   const html = buildIntradayEmailHtml(alerts);
   const tickers = alerts.map((a) => a.ticker).join(", ");
 

@@ -65,28 +65,20 @@ describe("BORIS HIVE Kraken decision adapter", () => {
   });
 
   it("waits when Kraken reports a market that is not online", () => {
-    const result = evaluateKrakenOpportunity(
-      { ...market, status: "maintenance" },
-      technical,
-      {
-        availableCapitalUsd: 1000,
-        fundamentalNewsScore: 15,
-        exposureVerified: true,
-      },
-    );
+    const result = evaluateKrakenOpportunity({ ...market, status: "maintenance" }, technical, {
+      availableCapitalUsd: 1000,
+      fundamentalNewsScore: 15,
+      exposureVerified: true,
+    });
     assert.equal(result.decision, "WAIT");
   });
 
   it("waits when the market spread is too wide", () => {
-    const result = evaluateKrakenOpportunity(
-      { ...market, spreadPct: 0.8 },
-      technical,
-      {
-        availableCapitalUsd: 1000,
-        fundamentalNewsScore: 15,
-        exposureVerified: true,
-      },
-    );
+    const result = evaluateKrakenOpportunity({ ...market, spreadPct: 0.8 }, technical, {
+      availableCapitalUsd: 1000,
+      fundamentalNewsScore: 15,
+      exposureVerified: true,
+    });
     assert.equal(result.decision, "WAIT");
   });
 

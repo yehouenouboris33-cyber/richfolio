@@ -1,9 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-  shouldNotifySignal,
-  type SignalStateEntry,
-} from "../src/hive/signalState.js";
+import { shouldNotifySignal, type SignalStateEntry } from "../src/hive/signalState.js";
 
 const previous: SignalStateEntry = {
   lastObservedDecision: "BUY",
@@ -16,24 +13,15 @@ const previous: SignalStateEntry = {
 
 describe("BORIS HIVE signal notification deduplication", () => {
   it("notifies on the first actionable signal", () => {
-    assert.equal(
-      shouldNotifySignal(undefined, { decision: "BUY", score: 75, price: 100 }),
-      true,
-    );
+    assert.equal(shouldNotifySignal(undefined, { decision: "BUY", score: 75, price: 100 }), true);
   });
 
   it("does not repeat an unchanged BUY signal", () => {
-    assert.equal(
-      shouldNotifySignal(previous, { decision: "BUY", score: 85, price: 101 }),
-      false,
-    );
+    assert.equal(shouldNotifySignal(previous, { decision: "BUY", score: 85, price: 101 }), false);
   });
 
   it("notifies when the same signal score improves by ten points", () => {
-    assert.equal(
-      shouldNotifySignal(previous, { decision: "BUY", score: 90, price: 101 }),
-      true,
-    );
+    assert.equal(shouldNotifySignal(previous, { decision: "BUY", score: 90, price: 101 }), true);
   });
 
   it("notifies when BUY upgrades to STRONG BUY", () => {

@@ -13,15 +13,14 @@ describe("Kraken private read-only balance client", () => {
     const nonce = "123456789";
     const postData = "nonce=123456789";
     const secret = Buffer.from("known-test-secret").toString("base64");
-    const digest = createHash("sha256").update(nonce + postData).digest();
+    const digest = createHash("sha256")
+      .update(nonce + postData)
+      .digest();
     const expected = createHmac("sha512", Buffer.from(secret, "base64"))
       .update(path)
       .update(digest)
       .digest("base64");
-    assert.equal(
-      createKrakenSignature(path, nonce, postData, secret),
-      expected,
-    );
+    assert.equal(createKrakenSignature(path, nonce, postData, secret), expected);
   });
 
   it("calculates available USD after credits and held spot orders", async () => {
@@ -93,10 +92,7 @@ describe("Kraken private read-only balance client", () => {
 
     try {
       assert.equal(await getTakerFeePct("XXBTZUSD"), 0.26);
-      assert.equal(
-        (JSON.parse(requestedBody) as { pair: string }).pair,
-        "XXBTZUSD",
-      );
+      assert.equal((JSON.parse(requestedBody) as { pair: string }).pair, "XXBTZUSD");
     } finally {
       globalThis.fetch = oldFetch;
       if (oldKey === undefined) delete process.env.KRAKEN_API_KEY;
@@ -112,10 +108,7 @@ describe("Kraken private read-only balance client", () => {
     delete process.env.KRAKEN_API_KEY;
     delete process.env.KRAKEN_API_SECRET;
     try {
-      await assert.rejects(
-        getAvailableUsdBalance(),
-        /credentials are not configured/,
-      );
+      await assert.rejects(getAvailableUsdBalance(), /credentials are not configured/);
     } finally {
       if (oldKey !== undefined) process.env.KRAKEN_API_KEY = oldKey;
       if (oldSecret !== undefined) process.env.KRAKEN_API_SECRET = oldSecret;
