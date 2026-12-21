@@ -93,7 +93,10 @@ describe("Kraken private read-only balance client", () => {
 
     try {
       assert.equal(await getTakerFeePct("XXBTZUSD"), 0.26);
-      assert.ok(requestedBody.includes("pair=XXBTZUSD"));
+      assert.equal(
+        (JSON.parse(requestedBody) as { pair: string }).pair,
+        "XXBTZUSD",
+      );
     } finally {
       globalThis.fetch = oldFetch;
       if (oldKey === undefined) delete process.env.KRAKEN_API_KEY;
