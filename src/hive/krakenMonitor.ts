@@ -7,6 +7,7 @@
  */
 import { getMarketSnapshot } from "../kraken/client.js";
 import { getKrakenTechnicalSnapshot } from "./technicalAnalysis.js";
+import { evaluateKrakenOpportunity } from "./krakenDecisionAdapter.js";
 import { sendBorisNotification } from "./telegramBoris.js";
 
 export interface KrakenWatchSnapshot {
@@ -80,6 +81,13 @@ export async function runKrakenWatch(
         const technical = await getKrakenTechnicalSnapshot(snapshot.pair);
         console.log(
           `BORIS Kraken technical ${snapshot.pair}: alignment=${technical.alignment}, H1 RSI=${technical.hourly.rsi14.toFixed(1)}, H4 RSI=${technical.fourHourly.rsi14.toFixed(1)}, D1 RSI=${technical.daily.rsi14.toFixed(1)}`,
+        );
+        const decision = evaluateKrakenOpportunity(snapshot, technical, {
+          availableCapitalUsd: Number(process.env.BORIS_AVAILABLE_CAPITAL_USD ?? 0),
+          estimatedFeesPct: Number(process.env.BORIS_KRAKEN_FEE_PCT ?? 0.26),
+        });
+        console.log(
+          `BORIS Kraken decision ${snapshot.pair}: ${decision.decision}, score=${decision.totalScore}/100, reason=${decision.riskResult.reason}`,
         );
       } catch (error) {
         const reason =
