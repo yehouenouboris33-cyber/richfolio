@@ -264,6 +264,8 @@ export async function sendRefreshEmail(
   quote: QuoteData,
   priceSource: string,
 ): Promise<void> {
+  if (!resend) throw new Error("RESEND_API_KEY is required to send refresh emails.");
+
   const time = new Date().toLocaleTimeString("en-AU", {
     hour: "2-digit",
     minute: "2-digit",
