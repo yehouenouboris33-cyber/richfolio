@@ -55,12 +55,16 @@ export function evaluateKrakenOpportunity(
           : 0;
   const atrPct = (technical.daily.atr14 / market.last) * 100;
   const rewardRiskScore = atrPct > 0 && atrPct <= 5 ? 10 : atrPct <= 8 ? 5 : 0;
+  const bearishFundamentals = fundamentalAvailable && fundamentalNews <= 3;
   const falseSignalRisk =
     technical.alignment !== "bullish" ||
     technical.hourly.momentum === "overbought" ||
-    technical.fourHourly.momentum === "overbought"
+    technical.fourHourly.momentum === "overbought" ||
+    bearishFundamentals
       ? 65
-      : 25;
+      : fundamentalNews >= 12
+        ? 20
+        : 40;
 
   // News/fundamental coverage is not yet connected. A technical-only score
   // must never be promoted to a trade recommendation.
