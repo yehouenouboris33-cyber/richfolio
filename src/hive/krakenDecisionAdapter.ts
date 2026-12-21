@@ -67,7 +67,13 @@ export function evaluateKrakenOpportunity(
   const rewardRiskScore = atrPct > 0 && atrPct <= 5 ? 10 : atrPct <= 8 ? 5 : 0;
   const bearishFundamentals = fundamentalAvailable && fundamentalNews <= 5;
   const exposureVerified = options.exposureVerified === true;
+  const marketDataValid =
+    market.status === "online" &&
+    Number.isFinite(market.spreadPct) &&
+    market.spreadPct >= 0 &&
+    market.spreadPct <= 0.5;
   const falseSignalRisk =
+    !marketDataValid ||
     !exposureVerified ||
     technical.alignment !== "bullish" ||
     technical.hourly.momentum === "overbought" ||
@@ -81,7 +87,8 @@ export function evaluateKrakenOpportunity(
   // A trade recommendation requires an actual NewsAPI + Gemini sentiment
   // verdict. Missing news credentials or an unavailable verdict keeps the
   // data-quality gate closed; technical-only signals are never promoted.
-  const dataQuality = fundamentalAvailable && exposureVerified ? 75 : 45;
+  const dataQuality =
+    fundamentalAvailable && exposureVerified && marketDataValid ? 75 : 45;
   const invalidationPrice = Math.max(
     market.last - 2 * technical.daily.atr14,
     market.last * 0.5,
