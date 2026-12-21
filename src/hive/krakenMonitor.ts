@@ -9,6 +9,11 @@ import { getMarketSnapshot } from "../kraken/client.js";
 import { getAvailableUsdBalance } from "../kraken/privateClient.js";
 import { getKrakenTechnicalSnapshot } from "./technicalAnalysis.js";
 import { evaluateKrakenOpportunity } from "./krakenDecisionAdapter.js";
+import {
+  readSignalState,
+  shouldNotifySignal,
+  writeSignalState,
+} from "./signalState.js";
 import { sendBorisNotification } from "./telegramBoris.js";
 
 export interface KrakenWatchSnapshot {
@@ -74,6 +79,7 @@ export async function runKrakenWatch(
   let availableCapitalUsd = 0;
   let assetBalances: Record<string, number> = {};
   let accountBalancesVerified = false;
+  const signalState = readSignalState();
 
   if (process.env.KRAKEN_API_KEY && process.env.KRAKEN_API_SECRET) {
     try {
@@ -160,14 +166,41 @@ export async function runKrakenWatch(
         console.log(
           `BORIS Kraken decision ${snapshot.pair}: ${decision.decision}, score=${decision.totalScore}/100, reason=${decision.riskResult.reason}`,
         );
-        if (decision.decision === "BUY" || decision.decision === "STRONG BUY") {
+        const previousSignal = signalState[snapshot.pair];
+        const observation = {
+          decision: decision.decision,
+          score: decision.totalScore,
+          price: snapshot.last,
+        };
+        const notify = shouldNotifySignal(previousSignal, observation);
+        let lastNotifiedDecision = previousSignal?.lastNotifiedDecision;
+        let lastNotifiedScore = previousSignal?.lastNotifiedScore;
+        let lastNotifiedAt = previousSignal?.lastNotifiedAt;
+
+        if (notify) {
           const sent = await sendBorisNotification(decision.message);
-          console.log(
-            sent
-              ? `BORIS Kraken ${decision.decision} notification sent for ${snapshot.pair}`
-              : `BORIS Kraken ${decision.decision} notification not sent (Telegram not configured)`,
-          );
+          if (sent) {
+            lastNotifiedDecision = decision.decision;
+            lastNotifiedScore = decision.totalScore;
+            lastNotifiedAt = new Date().toISOString();
+            console.log(
+              `BORIS Kraken ${decision.decision} notification sent for ${snapshot.pair}`,
+            );
+          } else {
+            console.log(
+              `BORIS Kraken ${decision.decision} notification not sent (Telegram not configured); it will be retried`,
+            );
+          }
         }
+
+        signalState[snapshot.pair] = {
+          lastObservedDecision: decision.decision,
+          lastObservedScore: decision.totalScore,
+          lastObservedPrice: snapshot.last,
+          ...(lastNotifiedDecision ? { lastNotifiedDecision } : {}),
+          ...(lastNotifiedScore !== undefined ? { lastNotifiedScore } : {}),
+          ...(lastNotifiedAt ? { lastNotifiedAt } : {}),
+        };
       } catch (error) {
         const reason =
           error instanceof Error ? error.message : "Unknown technical-analysis error";
@@ -180,6 +213,8 @@ export async function runKrakenWatch(
       console.warn(`BORIS Kraken watch failed for ${pair}: ${reason}`);
     }
   }
+
+  writeSignalState(signalState);
 
   const alert = buildKrakenWatchAlert(snapshots, failures, spreadWarningPct);
   if (alert) {
