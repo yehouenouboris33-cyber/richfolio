@@ -50,7 +50,7 @@ async function privatePost<T>(
 
   const path = `/0/private/${endpoint}`;
   const nonce = nextNonce();
-  const postData = JSON.stringify({ nonce, ...params });
+  const postData = JSON.stringify({ nonce: Number(nonce), ...params });
   const signature = createKrakenSignature(path, nonce, postData, apiSecret);
   const response = await fetch(`${KRAKEN_PRIVATE}/${endpoint}`, {
     method: "POST",
