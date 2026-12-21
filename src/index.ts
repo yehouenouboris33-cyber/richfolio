@@ -31,6 +31,7 @@ import { sendSocialPosts, intradayAlertsToSignals } from "./social.js";
 import { fetchDetailedAnalyses } from "./detailedAnalysis.js";
 import { buildAnalysisUrl, summarizeVotes } from "./analysisUrl.js";
 import { hasStrongBuyVote, findStrongBuyVoter } from "./aiAggregation.js";
+import { runKrakenWatch } from "./hive/krakenMonitor.js";
 
 import type { AIBuyRecommendation } from "./aiAnalysis.js";
 import type { QuoteData } from "./fetchPrices.js";
@@ -136,6 +137,13 @@ const CRYPTO_ANCHOR_HOUR_UTC = 2;
 // all to `watchingItems`, and every allocation-based guard skips them.
 async function runCryptoMode(): Promise<void> {
   console.log("\nMode: crypto cross-pair check");
+
+  // Independent read-only Kraken surveillance. Failures here must not block the existing crypto.com analysis.
+  try {
+    await runKrakenWatch();
+  } catch (err) {
+    console.error("BORIS Kraken surveillance failed:", (err as Error).message);
+  }
 
   if (cryptoPairSpecs.length === 0) {
     console.log('No "watchingCrypto" pairs configured — nothing to do');
