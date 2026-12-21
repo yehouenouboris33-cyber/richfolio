@@ -50,14 +50,14 @@ async function privatePost<T>(
 
   const path = `/0/private/${endpoint}`;
   const nonce = nextNonce();
-  const postData = new URLSearchParams({ nonce, ...params }).toString();
+  const postData = JSON.stringify({ nonce, ...params });
   const signature = createKrakenSignature(path, nonce, postData, apiSecret);
   const response = await fetch(`${KRAKEN_PRIVATE}/${endpoint}`, {
     method: "POST",
     headers: {
       "API-Key": apiKey,
       "API-Sign": signature,
-      "Content-Type": "application/x-www-form-urlencoded",
+      "Content-Type": "application/json",
       Accept: "application/json",
       "User-Agent": "BorisWealthHive/0.1",
     },
