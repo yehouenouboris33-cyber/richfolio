@@ -1,6 +1,6 @@
 /**
  * Kraken private read-only account client.
- * This module calls BalanceEx only; it contains no trading/order endpoints.
+ * This module calls BalanceEx and TradeVolume only; it contains no trading/order endpoints.
  * Required API key permission: Funds → Query.
  */
 import { createHash, createHmac } from "node:crypto";
