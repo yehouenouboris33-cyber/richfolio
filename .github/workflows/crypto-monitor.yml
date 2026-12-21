@@ -118,7 +118,6 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY_CRYPTO }}
           BORIS_KRAKEN_PAIRS: ${{ vars.BORIS_KRAKEN_PAIRS || 'XBTUSD,ETHUSD' }}
           BORIS_KRAKEN_SPREAD_WARNING_PCT: ${{ vars.BORIS_KRAKEN_SPREAD_WARNING_PCT || '0.5' }}
-          BORIS_KRAKEN_FEE_PCT: ${{ vars.BORIS_KRAKEN_FEE_PCT || '0.26' }}
 
       # `github.event.inputs` is null for repository_dispatch, so this is the
       # branch every scheduled run takes; only an explicit manual `smoke`
@@ -158,6 +157,5 @@ jobs:
           KRAKEN_API_SECRET: ${{ secrets.KRAKEN_API_SECRET }}
           BORIS_KRAKEN_PAIRS: ${{ vars.BORIS_KRAKEN_PAIRS || 'XBTUSD,ETHUSD' }}
           BORIS_KRAKEN_SPREAD_WARNING_PCT: ${{ vars.BORIS_KRAKEN_SPREAD_WARNING_PCT || '0.5' }}
-          BORIS_KRAKEN_FEE_PCT: ${{ vars.BORIS_KRAKEN_FEE_PCT || '0.26' }}
           # No social credentials: conversion signals on thin books are personal,
           # and src/index.ts does not post from this mode regardless.
