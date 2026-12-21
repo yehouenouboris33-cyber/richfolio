@@ -48,6 +48,7 @@ on:
         type: choice
         options:
           - crypto
+          - boris-test
           # Contract check against crypto.com's public API. Run this from a
           # runner before trusting the schedule: crypto.com geo-restricts
           # trading for US residents, and while market data has never been
@@ -101,6 +102,16 @@ jobs:
       - name: Contract smoke test
         if: github.event.inputs.mode == 'smoke'
         run: npm run smoke:crypto
+
+      # Manual end-to-end check for the BORIS HIVE Kraken read-only feed and Telegram delivery.
+      - name: BORIS HIVE Kraken + Telegram test
+        if: github.event.inputs.mode == 'boris-test'
+        run: npm run hive:kraken-watch -- --test-notification
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          BORIS_KRAKEN_PAIRS: ${{ vars.BORIS_KRAKEN_PAIRS || 'XBTUSD,ETHUSD' }}
+          BORIS_KRAKEN_SPREAD_WARNING_PCT: ${{ vars.BORIS_KRAKEN_SPREAD_WARNING_PCT || '0.5' }}
 
       # `github.event.inputs` is null for repository_dispatch, so this is the
       # branch every scheduled run takes; only an explicit manual `smoke`
