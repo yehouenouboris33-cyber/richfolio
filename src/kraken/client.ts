@@ -60,3 +60,52 @@ export async function getMarketSnapshot(pair: string) {
     status: resolved.info.status ?? null, meta,
   };
 }
+
+export interface KrakenCandle {
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  vwap: number;
+  volume: number;
+  count: number;
+}
+
+/**
+ * Returns closed candles only. Kraken's final OHLC row is the current,
+ * still-forming candle and must not be used as a completed observation.
+ */
+export async function getClosedCandles(
+  pair: string,
+  interval = 1440,
+  limit = 120,
+): Promise<KrakenCandle[]> {
+  if (!Number.isInteger(interval) || interval <= 0) {
+    throw new Error("Kraken OHLC interval must be a positive integer");
+  }
+  if (!Number.isInteger(limit) || limit < 51 || limit > 720) {
+    throw new Error("Kraken OHLC limit must be between 51 and 720 candles");
+  }
+
+  const resolved = await resolvePair(pair);
+  if (!resolved) throw new Error(`Unknown or unavailable Kraken pair: ${pair}`);
+
+  const { result } = await getOHLC(resolved.krakenPair, interval);
+  const raw = result[resolved.krakenPair];
+  if (!Array.isArray(raw) || raw.length < 2) {
+    throw new Error(`Insufficient OHLC data for ${resolved.krakenPair}`);
+  }
+
+  const closedRows = raw.slice(0, -1).slice(-limit);
+  return closedRows.map((value) => {
+    if (!Array.isArray(value) || value.length < 8) {
+      throw new Error(`Malformed OHLC row for ${resolved.krakenPair}`);
+    }
+    const [time, open, high, low, close, vwap, volume, count] = value.map(Number);
+    if (![time, open, high, low, close, vwap, volume, count].every(Number.isFinite)) {
+      throw new Error(`Non-numeric OHLC row for ${resolved.krakenPair}`);
+    }
+    return { time, open, high, low, close, vwap, volume, count };
+  });
+}
