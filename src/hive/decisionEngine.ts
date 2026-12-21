@@ -30,6 +30,8 @@ export interface HiveDecision {
   totalScore: number;
   breakdown: ScoreBreakdown;
   riskResult: RiskResult;
+  dataQuality: number;
+  falseSignalRisk: number;
   confidenceLabel: string;
   message: string;
 }
@@ -73,7 +75,18 @@ export function makeDecision(input: DecisionInput): HiveDecision {
     horizon: input.horizon === "long" ? "Long terme" : input.horizon === "medium" ? "Moyen terme" : "Court terme",
     justification: input.justification, risks: input.risksText,
   });
-  return { asset: input.asset, pair: input.pair, decision, totalScore, breakdown: input.score, riskResult, confidenceLabel, message };
+  return {
+    asset: input.asset,
+    pair: input.pair,
+    decision,
+    totalScore,
+    breakdown: input.score,
+    riskResult,
+    dataQuality,
+    falseSignalRisk,
+    confidenceLabel,
+    message,
+  };
 }
 function buildBorisMessage(p: {
   asset: string; pair: string; decision: string; score: number; price: number;
