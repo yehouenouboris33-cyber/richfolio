@@ -1,8 +1,28 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { getAvailableUsdBalance } from "../src/kraken/privateClient.js";
+import { createHash, createHmac } from "node:crypto";
+import {
+  createKrakenSignature,
+  getAvailableUsdBalance,
+} from "../src/kraken/privateClient.js";
 
 describe("Kraken private read-only balance client", () => {
+  it("builds API-Sign using the raw SHA256 digest bytes", () => {
+    const path = "/0/private/BalanceEx";
+    const nonce = "123456789";
+    const postData = "nonce=123456789";
+    const secret = Buffer.from("known-test-secret").toString("base64");
+    const digest = createHash("sha256").update(nonce + postData).digest();
+    const expected = createHmac("sha512", Buffer.from(secret, "base64"))
+      .update(path)
+      .update(digest)
+      .digest("base64");
+    assert.equal(
+      createKrakenSignature(path, nonce, postData, secret),
+      expected,
+    );
+  });
+
   it("calculates available USD after credits and held spot orders", async () => {
     const oldKey = process.env.KRAKEN_API_KEY;
     const oldSecret = process.env.KRAKEN_API_SECRET;
