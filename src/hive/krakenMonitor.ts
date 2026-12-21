@@ -6,6 +6,7 @@
  * Market alerts are sent only for unavailable data, non-online pairs, or wide spreads.
  */
 import { getMarketSnapshot } from "../kraken/client.js";
+import { getAvailableUsdBalance } from "../kraken/privateClient.js";
 import { getKrakenTechnicalSnapshot } from "./technicalAnalysis.js";
 import { evaluateKrakenOpportunity } from "./krakenDecisionAdapter.js";
 import { sendBorisNotification } from "./telegramBoris.js";
@@ -70,6 +71,26 @@ export async function runKrakenWatch(
   const snapshots: KrakenWatchSnapshot[] = [];
   const failures: Array<{ pair: string; reason: string }> = [];
   let newsSentiment: Record<string, string> = {};
+  let availableCapitalUsd = 0;
+
+  if (process.env.KRAKEN_API_KEY && process.env.KRAKEN_API_SECRET) {
+    try {
+      const balance = await getAvailableUsdBalance();
+      availableCapitalUsd = balance.availableUsd;
+      console.log(
+        `BORIS Kraken available USD balance: ${availableCapitalUsd.toFixed(2)} USD (${balance.asset ?? "no USD wallet"})`,
+      );
+    } catch (error) {
+      const reason =
+        error instanceof Error ? error.message : "Unknown balance error";
+      failures.push({ pair: "KRAKEN BALANCE", reason });
+      console.warn("BORIS Kraken balance check failed:", reason);
+    }
+  } else {
+    console.log(
+      "BORIS Kraken private read-only credentials absent; available capital remains 0 USD",
+    );
+  }
 
   if (process.env.NEWS_API_KEY) {
     try {
@@ -115,7 +136,7 @@ export async function runKrakenWatch(
                   ? 0
                   : null;
         const decision = evaluateKrakenOpportunity(snapshot, technical, {
-          availableCapitalUsd: Number(process.env.BORIS_AVAILABLE_CAPITAL_USD ?? 0),
+          availableCapitalUsd,
           estimatedFeesPct: Number(process.env.BORIS_KRAKEN_FEE_PCT ?? 0.26),
           fundamentalNewsScore,
         });
