@@ -31,14 +31,22 @@ export function evaluateKrakenOpportunity(
     : 0;
 
   const trendScore = scoreTrend(technical.daily.trend);
+  const volumeRatio =
+    technical.hourly.averageVolume20 > 0
+      ? technical.hourly.latestVolume / technical.hourly.averageVolume20
+      : 0;
   const momentumScore =
     technical.hourly.momentum === "positive" &&
-    technical.fourHourly.momentum === "positive"
+    technical.fourHourly.momentum === "positive" &&
+    volumeRatio >= 1.2
       ? 20
-      : technical.hourly.momentum === "overbought" ||
-          technical.fourHourly.momentum === "overbought"
-        ? 8
-        : 5;
+      : technical.hourly.momentum === "positive" &&
+          technical.fourHourly.momentum === "positive"
+        ? 15
+        : technical.hourly.momentum === "overbought" ||
+            technical.fourHourly.momentum === "overbought"
+          ? 8
+          : 5;
   const timeframeScore =
     technical.alignment === "bullish"
       ? 15
@@ -66,8 +74,9 @@ export function evaluateKrakenOpportunity(
         ? 20
         : 40;
 
-  // News/fundamental coverage is not yet connected. A technical-only score
-  // must never be promoted to a trade recommendation.
+  // A trade recommendation requires an actual NewsAPI + Gemini sentiment
+  // verdict. Missing news credentials or an unavailable verdict keeps the
+  // data-quality gate closed; technical-only signals are never promoted.
   const dataQuality = fundamentalAvailable ? 75 : 45;
   const invalidationPrice = Math.max(
     market.last - 2 * technical.daily.atr14,
@@ -100,6 +109,6 @@ export function evaluateKrakenOpportunity(
     justification:
       "Évaluation technique multi-unités de temps à partir des bougies Kraken clôturées.",
     risksText:
-      "Analyse fondamentale/actualités non connectée ; capital et minimums d'ordre non vérifiés automatiquement.",
+      "Sentiment actualités vérifié uniquement si NewsAPI et Gemini répondent ; solde Kraken non vérifié automatiquement.",
   });
 }
