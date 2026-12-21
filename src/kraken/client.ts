@@ -123,7 +123,7 @@ export async function getClosedCandles(
   }
 
   const closedRows = raw.slice(0, -1).slice(-limit);
-  return closedRows.map((value) => {
+  const candles = closedRows.map((value) => {
     if (!Array.isArray(value) || value.length < 8) {
       throw new Error(`Malformed OHLC row for ${resolved.krakenPair}`);
     }
@@ -133,4 +133,11 @@ export async function getClosedCandles(
     }
     return { time, open, high, low, close, vwap, volume, count };
   });
+
+  const latest = candles[candles.length - 1];
+  const ageSeconds = Date.now() / 1000 - latest.time;
+  if (ageSeconds < 0 || ageSeconds > interval * 60 * 2.5) {
+    throw new Error(`Stale Kraken OHLC data for ${resolved.krakenPair}`);
+  }
+  return candles;
 }
