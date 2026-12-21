@@ -1,0 +1,101 @@
+/**
+ * Connects verified Kraken market observations to the shared decision and
+ * risk engines. Missing fundamentals or unverified capital always block BUY.
+ */
+import type { KrakenWatchSnapshot } from "./krakenMonitor.js";
+import { makeDecision, type HiveDecision } from "./decisionEngine.js";
+import type { MultiTimeframeAnalysis } from "./technicalAnalysis.js";
+
+export interface KrakenDecisionOptions {
+  availableCapitalUsd?: number;
+  estimatedFeesPct?: number;
+  fundamentalNewsScore?: number | null;
+}
+
+function scoreTrend(trend: "bullish" | "bearish" | "neutral"): number {
+  if (trend === "bullish") return 25;
+  if (trend === "neutral") return 12;
+  return 0;
+}
+
+export function evaluateKrakenOpportunity(
+  market: KrakenWatchSnapshot,
+  technical: MultiTimeframeAnalysis,
+  options: KrakenDecisionOptions = {},
+): HiveDecision {
+  const fundamentalAvailable =
+    options.fundamentalNewsScore != null &&
+    Number.isFinite(options.fundamentalNewsScore);
+  const fundamentalNews = fundamentalAvailable
+    ? Math.max(0, Math.min(15, options.fundamentalNewsScore as number))
+    : 0;
+
+  const trendScore = scoreTrend(technical.daily.trend);
+  const momentumScore =
+    technical.hourly.momentum === "positive" &&
+    technical.fourHourly.momentum === "positive"
+      ? 20
+      : technical.hourly.momentum === "overbought" ||
+          technical.fourHourly.momentum === "overbought"
+        ? 8
+        : 5;
+  const timeframeScore =
+    technical.alignment === "bullish"
+      ? 15
+      : technical.alignment === "mixed"
+        ? 7
+        : 0;
+  const liquidityScore =
+    market.spreadPct <= 0.15
+      ? 15
+      : market.spreadPct <= 0.5
+        ? 10
+        : market.spreadPct <= 1
+          ? 5
+          : 0;
+  const atrPct = (technical.daily.atr14 / market.last) * 100;
+  const rewardRiskScore = atrPct > 0 && atrPct <= 5 ? 10 : atrPct <= 8 ? 5 : 0;
+  const falseSignalRisk =
+    technical.alignment !== "bullish" ||
+    technical.hourly.momentum === "overbought" ||
+    technical.fourHourly.momentum === "overbought"
+      ? 65
+      : 25;
+
+  // News/fundamental coverage is not yet connected. A technical-only score
+  // must never be promoted to a trade recommendation.
+  const dataQuality = fundamentalAvailable ? 75 : 45;
+  const invalidationPrice = Math.max(
+    market.last - 2 * technical.daily.atr14,
+    market.last * 0.5,
+  );
+
+  return makeDecision({
+    asset: market.pair,
+    pair: market.pair,
+    score: {
+      technical: trendScore,
+      momentumVolume: momentumScore,
+      multiTimeframe: timeframeScore,
+      liquidityQuality: liquidityScore,
+      fundamentalNews,
+      rewardRisk: rewardRiskScore,
+    },
+    risk: {
+      availableCapitalUsd: options.availableCapitalUsd ?? 0,
+      entryPrice: market.last,
+      invalidationPrice,
+      estimatedFeesPct: options.estimatedFeesPct ?? 0.26,
+      spreadPct: market.spreadPct,
+      ordermin: null,
+      costmin: null,
+    },
+    dataQuality,
+    falseSignalRisk,
+    horizon: "medium",
+    justification:
+      "Évaluation technique multi-unités de temps à partir des bougies Kraken clôturées.",
+    risksText:
+      "Analyse fondamentale/actualités non connectée ; capital et minimums d'ordre non vérifiés automatiquement.",
+  });
+}
