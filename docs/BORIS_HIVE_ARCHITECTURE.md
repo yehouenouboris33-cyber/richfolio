@@ -61,6 +61,12 @@ Une analyse technique seule ne peut pas déclencher BUY : un verdict de sentimen
 7. Ajouter un journal de signaux et un paper trading avec frais/spread.
 8. Réaliser une période de validation sans argent réel avant toute utilisation opérationnelle.
 
+## Validation automatisée
+- `npm run typecheck`
+- `npm run format:check`
+- `npm test`
+- Les trois contrôles sont exécutés dans le workflow CI sur chaque mise à jour de PR.
+
 ## Profil de départ
 - Pays : Burkina Faso
 - Plateforme : Kraken
