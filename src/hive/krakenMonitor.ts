@@ -6,6 +6,7 @@
  * not online, or the quoted spread exceeds the configured safety threshold.
  */
 import { getMarketSnapshot } from "../kraken/client.js";
+import { getKrakenTechnicalSnapshot } from "./technicalAnalysis.js";
 import { sendBorisNotification } from "./telegramBoris.js";
 
 export interface KrakenWatchSnapshot {
@@ -73,6 +74,17 @@ export async function runKrakenWatch(
       console.log(
         `BORIS Kraken watch ${snapshot.pair}: last=${snapshot.last}, spread=${snapshot.spreadPct.toFixed(3)}%, status=${snapshot.status ?? "unknown"}`,
       );
+      try {
+        const technical = await getKrakenTechnicalSnapshot(snapshot.pair);
+        console.log(
+          `BORIS Kraken technical ${snapshot.pair}: alignment=${technical.alignment}, H1 RSI=${technical.hourly.rsi14.toFixed(1)}, H4 RSI=${technical.fourHourly.rsi14.toFixed(1)}, D1 RSI=${technical.daily.rsi14.toFixed(1)}`,
+        );
+      } catch (error) {
+        const reason =
+          error instanceof Error ? error.message : "Unknown technical-analysis error";
+        failures.push({ pair: `${pair} OHLC`, reason });
+        console.warn(`BORIS Kraken technical analysis failed for ${pair}: ${reason}`);
+      }
     } catch (error) {
       const reason = error instanceof Error ? error.message : "Unknown error";
       failures.push({ pair, reason });
