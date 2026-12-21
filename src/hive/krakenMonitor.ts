@@ -193,7 +193,7 @@ export async function runKrakenWatch(
           exposureVerified: accountBalancesVerified && asset !== null,
         });
         console.log(
-          `BORIS Kraken decision ${snapshot.pair}: ${decision.decision}, score=${decision.totalScore}/100, reason=${decision.riskResult.reason}`,
+          `BORIS Kraken decision ${snapshot.pair}: ${decision.decision}, score=${decision.totalScore}/100, quality=${decision.dataQuality}, falseSignalRisk=${decision.falseSignalRisk}, reason=${decision.riskResult.reason}`,
         );
         const previousSignal = signalState[snapshot.pair];
         const observation = {
