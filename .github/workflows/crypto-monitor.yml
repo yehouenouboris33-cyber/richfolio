@@ -110,8 +110,12 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NEWS_API_KEY: ${{ secrets.NEWS_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY_CRYPTO }}
           BORIS_KRAKEN_PAIRS: ${{ vars.BORIS_KRAKEN_PAIRS || 'XBTUSD,ETHUSD' }}
           BORIS_KRAKEN_SPREAD_WARNING_PCT: ${{ vars.BORIS_KRAKEN_SPREAD_WARNING_PCT || '0.5' }}
+          BORIS_AVAILABLE_CAPITAL_USD: ${{ vars.BORIS_AVAILABLE_CAPITAL_USD || '0' }}
+          BORIS_KRAKEN_FEE_PCT: ${{ vars.BORIS_KRAKEN_FEE_PCT || '0.26' }}
 
       # `github.event.inputs` is null for repository_dispatch, so this is the
       # branch every scheduled run takes; only an explicit manual `smoke`
@@ -149,5 +153,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           BORIS_KRAKEN_PAIRS: ${{ vars.BORIS_KRAKEN_PAIRS || 'XBTUSD,ETHUSD' }}
           BORIS_KRAKEN_SPREAD_WARNING_PCT: ${{ vars.BORIS_KRAKEN_SPREAD_WARNING_PCT || '0.5' }}
+          BORIS_AVAILABLE_CAPITAL_USD: ${{ vars.BORIS_AVAILABLE_CAPITAL_USD || '0' }}
+          BORIS_KRAKEN_FEE_PCT: ${{ vars.BORIS_KRAKEN_FEE_PCT || '0.26' }}
           # No social credentials: conversion signals on thin books are personal,
           # and src/index.ts does not post from this mode regardless.
