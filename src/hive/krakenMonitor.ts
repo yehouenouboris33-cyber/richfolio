@@ -1,9 +1,9 @@
 /**
  * BORIS WEALTH HIVE — Kraken public-market surveillance.
  *
- * Read-only by design: this module never submits orders or produces a BUY signal.
- * It sends an alert only when Kraken market metadata is unavailable, a pair is
- * not online, or the quoted spread exceeds the configured safety threshold.
+ * Read-only by design: this module never submits orders. It evaluates advisory
+ * decisions, but missing news validation or zero/unverified capital blocks BUY.
+ * Market alerts are sent only for unavailable data, non-online pairs, or wide spreads.
  */
 import { getMarketSnapshot } from "../kraken/client.js";
 import { getKrakenTechnicalSnapshot } from "./technicalAnalysis.js";
@@ -122,6 +122,14 @@ export async function runKrakenWatch(
         console.log(
           `BORIS Kraken decision ${snapshot.pair}: ${decision.decision}, score=${decision.totalScore}/100, reason=${decision.riskResult.reason}`,
         );
+        if (decision.decision === "BUY" || decision.decision === "STRONG BUY") {
+          const sent = await sendBorisNotification(decision.message);
+          console.log(
+            sent
+              ? `BORIS Kraken ${decision.decision} notification sent for ${snapshot.pair}`
+              : `BORIS Kraken ${decision.decision} notification not sent (Telegram not configured)`,
+          );
+        }
       } catch (error) {
         const reason =
           error instanceof Error ? error.message : "Unknown technical-analysis error";
