@@ -21,6 +21,16 @@ describe("BORIS Hive Risk Engine", () => {
     const result = evaluateRisk({ availableCapitalUsd: 5, entryPrice: 46000, invalidationPrice: 44000, costmin: 10 });
     assert.equal(result.decision, "NO TRADE");
   });
+  it("rejects an invalidation level above the entry for long spot trades", () => {
+    const result = evaluateRisk({ availableCapitalUsd: 1000, entryPrice: 100, invalidationPrice: 105 });
+    assert.equal(result.decision, "WAIT");
+    assert.equal(result.allowedSizeUsd, 0);
+  });
+  it("rejects an invalidation level equal to entry", () => {
+    const result = evaluateRisk({ availableCapitalUsd: 1000, entryPrice: 100, invalidationPrice: 100 });
+    assert.equal(result.decision, "WAIT");
+    assert.equal(result.allowedSizeUsd, 0);
+  });
   it("rejects invalid risk parameters", () => {
     const result = evaluateRisk({ availableCapitalUsd: 1000, entryPrice: 0, invalidationPrice: 90 });
     assert.equal(result.decision, "WAIT");
