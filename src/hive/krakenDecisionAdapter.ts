@@ -9,6 +9,7 @@ import type { MultiTimeframeAnalysis } from "./technicalAnalysis.js";
 export interface KrakenDecisionOptions {
   availableCapitalUsd?: number;
   estimatedFeesPct?: number;
+  feeVerified?: boolean;
   fundamentalNewsScore?: number | null;
   existingExposureUsd?: number;
   exposureVerified?: boolean;
@@ -67,6 +68,10 @@ export function evaluateKrakenOpportunity(
   const rewardRiskScore = atrPct > 0 && atrPct <= 5 ? 10 : atrPct <= 8 ? 5 : 0;
   const bearishFundamentals = fundamentalAvailable && fundamentalNews <= 5;
   const exposureVerified = options.exposureVerified === true;
+  const feeVerified =
+    options.feeVerified === true &&
+    Number.isFinite(options.estimatedFeesPct) &&
+    (options.estimatedFeesPct as number) >= 0;
   const marketDataValid =
     market.status === "online" &&
     Number.isFinite(market.spreadPct) &&
@@ -75,6 +80,7 @@ export function evaluateKrakenOpportunity(
   const falseSignalRisk =
     !marketDataValid ||
     !exposureVerified ||
+    !feeVerified ||
     technical.alignment !== "bullish" ||
     technical.hourly.momentum === "overbought" ||
     technical.fourHourly.momentum === "overbought" ||
@@ -88,7 +94,9 @@ export function evaluateKrakenOpportunity(
   // verdict. Missing news credentials or an unavailable verdict keeps the
   // data-quality gate closed; technical-only signals are never promoted.
   const dataQuality =
-    fundamentalAvailable && exposureVerified && marketDataValid ? 75 : 45;
+    fundamentalAvailable && exposureVerified && feeVerified && marketDataValid
+      ? 75
+      : 45;
   const invalidationPrice = Math.max(
     market.last - 2 * technical.daily.atr14,
     market.last * 0.5,
@@ -121,6 +129,6 @@ export function evaluateKrakenOpportunity(
     justification:
       "Évaluation technique multi-unités de temps à partir des bougies Kraken clôturées.",
     risksText:
-      "Sentiment actualités et exposition existante doivent être vérifiés ; aucune position n'est ajoutée sans lecture du compte Kraken.",
+      "Actualités, exposition existante et frais taker doivent être vérifiés ; aucune position n'est ajoutée sans lecture du compte Kraken.",
   });
 }
