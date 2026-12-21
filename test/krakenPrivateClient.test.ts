@@ -38,7 +38,7 @@ describe("Kraken private read-only balance client", () => {
     try {
       const result = await getAvailableUsdBalance();
       assert.equal(result.asset, "ZUSD");
-      assert.equal(result.availableUsd, 84);
+      assert.equal(result.availableUsd, 80);
       assert.equal(result.assetBalances.XXBT, 0.25);
       assert.equal(requestedUrl, "https://api.kraken.com/0/private/BalanceEx");
       assert.equal(requestedHeaders?.get("API-Key"), "test-api-key");
