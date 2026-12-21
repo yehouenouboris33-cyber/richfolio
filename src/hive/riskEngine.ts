@@ -26,81 +26,137 @@ export interface RiskResult {
   notes: string[];
 }
 
+function blocked(reason: string, notes: string[] = []): RiskResult {
+  return {
+    decision: "WAIT",
+    allowedSizeUsd: 0,
+    reason,
+    riskAmountUsd: 0,
+    notes,
+  };
+}
+
 export function evaluateRisk(input: RiskInput): RiskResult {
   const notes: string[] = [];
-  const capital = Math.max(0, Number(input.availableCapitalUsd) || 0);
+  const capital = input.availableCapitalUsd;
+
+  if (!Number.isFinite(capital) || capital < 0) {
+    return blocked("Solde disponible invalide", [
+      "Le capital doit être un nombre fini et positif ou nul.",
+    ]);
+  }
+
+  if (capital === 0) {
+    return {
+      decision: "NO TRADE",
+      allowedSizeUsd: 0,
+      reason: "CAPITAL INSUFFISANT — solde vérifié = 0 USD",
+      riskAmountUsd: 0,
+      notes: [
+        "Aucun capital disponible.",
+        "Un versement prévu n'est jamais un solde disponible.",
+      ],
+    };
+  }
+
   const riskPct = input.riskPctOfCapital ?? 0.01;
   const feesPct = (input.estimatedFeesPct ?? 0.26) / 100;
   const spreadPct = (input.spreadPct ?? 0) / 100;
   const maxPosPct = input.maxPositionPct ?? 0.1;
+  const existingExposure = input.existingExposureUsd ?? 0;
+  const ordermin = input.ordermin ?? null;
+  const costmin = input.costmin ?? null;
 
-  if (capital <= 0) {
-    return {
-      decision: "NO TRADE", allowedSizeUsd: 0,
-      reason: "CAPITAL INSUFFISANT — solde vérifié = 0 USD",
-      riskAmountUsd: 0,
-      notes: ["Aucun capital disponible.", "Un versement prévu n'est jamais un solde disponible."],
-    };
+  if (
+    ![
+      input.entryPrice,
+      input.invalidationPrice,
+      riskPct,
+      feesPct,
+      spreadPct,
+      maxPosPct,
+      existingExposure,
+    ].every(Number.isFinite) ||
+    input.entryPrice <= 0 ||
+    riskPct <= 0 ||
+    riskPct > 0.05 ||
+    feesPct < 0 ||
+    spreadPct < 0 ||
+    feesPct + spreadPct >= 1 ||
+    maxPosPct <= 0 ||
+    maxPosPct > 1 ||
+    existingExposure < 0
+  ) {
+    return blocked("Paramètres de risque invalides", [
+      "Vérifier le capital, l'exposition, les prix, les frais et les limites de risque.",
+    ]);
   }
 
-  if (![input.entryPrice, input.invalidationPrice, riskPct, feesPct, spreadPct, maxPosPct].every(Number.isFinite)
-    || input.entryPrice <= 0 || riskPct <= 0 || riskPct > 0.05
-    || feesPct < 0 || spreadPct < 0 || feesPct + spreadPct >= 1
-    || maxPosPct <= 0 || maxPosPct > 1) {
-    return {
-      decision: "WAIT", allowedSizeUsd: 0,
-      reason: "Paramètres de risque invalides",
-      riskAmountUsd: 0, notes: ["Vérifier les prix, frais et limites de risque."],
-    };
+  if (
+    (costmin !== null && (!Number.isFinite(costmin) || costmin < 0)) ||
+    (ordermin !== null && (!Number.isFinite(ordermin) || ordermin <= 0))
+  ) {
+    return blocked("Minimum d'ordre Kraken invalide", [
+      "Les minimums Kraken doivent provenir des métadonnées vérifiées de la paire.",
+    ]);
   }
 
   // This engine only sizes long spot purchases. A long invalidation level
   // must be strictly below entry; accepting an above-entry level would invert
   // the risk calculation and could overstate the permitted position.
-  if (!Number.isFinite(input.invalidationPrice) || input.invalidationPrice <= 0 || input.invalidationPrice >= input.entryPrice) {
+  if (
+    !Number.isFinite(input.invalidationPrice) ||
+    input.invalidationPrice <= 0 ||
+    input.invalidationPrice >= input.entryPrice
+  ) {
     return {
       decision: "WAIT",
       allowedSizeUsd: 0,
       reason: "Niveau d'invalidation invalide pour une position spot longue",
       riskAmountUsd: Math.round(capital * riskPct * 100) / 100,
-      notes: ["Le niveau d'invalidation doit être strictement inférieur au prix d'entrée."],
+      notes: [
+        "Le niveau d'invalidation doit être strictement inférieur au prix d'entrée.",
+      ],
     };
   }
 
-  const stopDistance = (input.entryPrice - input.invalidationPrice) / input.entryPrice;
+  const stopDistance =
+    (input.entryPrice - input.invalidationPrice) / input.entryPrice;
   if (stopDistance <= 0 || !Number.isFinite(stopDistance)) {
-    return {
-      decision: "WAIT", allowedSizeUsd: 0,
-      reason: "Distance d'invalidation invalide",
-      riskAmountUsd: 0, notes: ["Impossible de calculer la taille de position."],
-    };
+    return blocked("Distance d'invalidation invalide", [
+      "Impossible de calculer la taille de position.",
+    ]);
   }
 
   const riskAmount = capital * riskPct;
   const sizeByRisk = riskAmount / stopDistance;
-  const maxByCapital = Math.max(0, capital * maxPosPct - Math.max(0, input.existingExposureUsd ?? 0));
+  const maxByCapital = Math.max(
+    0,
+    capital * maxPosPct - existingExposure,
+  );
   let allowed = Math.min(sizeByRisk, maxByCapital) * (1 - feesPct - spreadPct);
 
-  if (input.costmin != null && allowed < input.costmin) {
-    notes.push(`Taille calculée < costmin Kraken (${input.costmin} USD)`);
+  if (costmin !== null && allowed < costmin) {
+    notes.push(`Taille calculée < costmin Kraken (${costmin} USD)`);
     allowed = 0;
   }
-  if (input.ordermin != null) {
-    if (!Number.isFinite(input.ordermin) || input.ordermin <= 0) {
-      return { decision: "WAIT", allowedSizeUsd: 0, reason: "Minimum d'ordre Kraken invalide", riskAmountUsd: riskAmount, notes };
-    }
-    const minNotional = input.ordermin * input.entryPrice;
+  if (ordermin !== null) {
+    const minNotional = ordermin * input.entryPrice;
     if (allowed < minNotional) {
-      notes.push(`Taille calculée < ordermin Kraken (≈ ${minNotional.toFixed(2)} USD)`);
+      notes.push(
+        `Taille calculée < ordermin Kraken (≈ ${minNotional.toFixed(2)} USD)`,
+      );
       allowed = 0;
     }
   }
 
-  if (allowed <= 0) {
+  if (!Number.isFinite(allowed) || allowed <= 0) {
     return {
-      decision: "NO TRADE", allowedSizeUsd: 0,
+      decision: "NO TRADE",
+      allowedSizeUsd: 0,
       reason: "Taille calculée insuffisante après frais / minimums d'ordre",
-      riskAmountUsd: Math.round(riskAmount * 100) / 100, notes,
+      riskAmountUsd: Math.round(riskAmount * 100) / 100,
+      notes,
     };
   }
 
@@ -108,10 +164,15 @@ export function evaluateRisk(input: RiskInput): RiskResult {
     decision: "BUY",
     allowedSizeUsd: Math.round(allowed * 100) / 100,
     reason: "Risque acceptable selon les règles de préservation du capital",
-    riskAmountUsd: Math.round(riskAmount * 100) / 100, notes,
+    riskAmountUsd: Math.round(riskAmount * 100) / 100,
+    notes,
   };
 }
 
 export function isTradeAllowed(result: RiskResult): boolean {
-  return result.decision !== "NO TRADE" && result.decision !== "WAIT" && result.allowedSizeUsd > 0;
+  return (
+    result.decision !== "NO TRADE" &&
+    result.decision !== "WAIT" &&
+    result.allowedSizeUsd > 0
+  );
 }
