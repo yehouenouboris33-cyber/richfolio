@@ -38,7 +38,10 @@ export function createKrakenSignature(
     .digest("base64");
 }
 
-async function privatePost<T>(endpoint: string): Promise<T> {
+async function privatePost<T>(
+  endpoint: string,
+  params: Record<string, string> = {},
+): Promise<T> {
   const apiKey = process.env.KRAKEN_API_KEY;
   const apiSecret = process.env.KRAKEN_API_SECRET;
   if (!apiKey || !apiSecret) {
@@ -47,7 +50,7 @@ async function privatePost<T>(endpoint: string): Promise<T> {
 
   const path = `/0/private/${endpoint}`;
   const nonce = nextNonce();
-  const postData = new URLSearchParams({ nonce }).toString();
+  const postData = new URLSearchParams({ nonce, ...params }).toString();
   const signature = createKrakenSignature(path, nonce, postData, apiSecret);
   const response = await fetch(`${KRAKEN_PRIVATE}/${endpoint}`, {
     method: "POST",
@@ -116,4 +119,29 @@ export async function getAvailableUsdBalance(): Promise<AvailableUsdBalance> {
     assetBalances,
     fetchedAt: new Date().toISOString(),
   };
+}
+
+
+export interface KrakenPairFee {
+  fee: string;
+  minfee?: string;
+  maxfee?: string;
+  nextfee?: string | null;
+}
+
+/**
+ * Returns the account-specific taker fee for a pair, expressed in percent.
+ * This is the conservative fee assumption for a marketable order.
+ */
+export async function getTakerFeePct(pair: string): Promise<number> {
+  if (!pair.trim()) throw new Error("Kraken pair is required to retrieve fees");
+  const result = await privatePost<{
+    fees?: Record<string, KrakenPairFee>;
+  }>("TradeVolume", { pair });
+  const fee = result.fees?.[pair]?.fee;
+  const feePct = Number(fee);
+  if (fee == null || !Number.isFinite(feePct) || feePct < 0) {
+    throw new Error(`Kraken did not return a valid taker fee for ${pair}`);
+  }
+  return feePct;
 }
