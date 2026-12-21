@@ -54,7 +54,20 @@ export function evaluateRisk(input: RiskInput): RiskResult {
     };
   }
 
-  const stopDistance = Math.abs(input.entryPrice - input.invalidationPrice) / input.entryPrice;
+  // This engine only sizes long spot purchases. A long invalidation level
+  // must be strictly below entry; accepting an above-entry level would invert
+  // the risk calculation and could overstate the permitted position.
+  if (!Number.isFinite(input.invalidationPrice) || input.invalidationPrice <= 0 || input.invalidationPrice >= input.entryPrice) {
+    return {
+      decision: "WAIT",
+      allowedSizeUsd: 0,
+      reason: "Niveau d'invalidation invalide pour une position spot longue",
+      riskAmountUsd: Math.round(capital * riskPct * 100) / 100,
+      notes: ["Le niveau d'invalidation doit être strictement inférieur au prix d'entrée."],
+    };
+  }
+
+  const stopDistance = (input.entryPrice - input.invalidationPrice) / input.entryPrice;
   if (stopDistance <= 0 || !Number.isFinite(stopDistance)) {
     return {
       decision: "WAIT", allowedSizeUsd: 0,
