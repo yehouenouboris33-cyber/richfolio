@@ -1,0 +1,112 @@
+/**
+ * Kraken private read-only account client.
+ * This module calls BalanceEx only; it contains no trading/order endpoints.
+ * Required API key permission: Funds → Query.
+ */
+import { createHash, createHmac } from "node:crypto";
+
+const KRAKEN_PRIVATE = "https://api.kraken.com/0/private";
+let lastNonce = 0;
+
+interface ExtendedBalanceEntry {
+  balance?: string;
+  credit?: string;
+  credit_used?: string;
+  hold_trade?: string;
+}
+
+interface BalanceExResponse {
+  error: string[];
+  result: Record<string, ExtendedBalanceEntry>;
+}
+
+function nextNonce(): string {
+  lastNonce = Math.max(Date.now() * 1000, lastNonce + 1);
+  return String(lastNonce);
+}
+
+export function createKrakenSignature(
+  path: string,
+  nonce: string,
+  postData: string,
+  apiSecret: string,
+): string {
+  const message = path + createHash("sha256").update(nonce + postData).digest();
+  return createHmac("sha512", Buffer.from(apiSecret, "base64"))
+    .update(message)
+    .digest("base64");
+}
+
+async function privatePost<T>(endpoint: string): Promise<T> {
+  const apiKey = process.env.KRAKEN_API_KEY;
+  const apiSecret = process.env.KRAKEN_API_SECRET;
+  if (!apiKey || !apiSecret) {
+    throw new Error("Kraken private read-only API credentials are not configured");
+  }
+
+  const path = `/0/private/${endpoint}`;
+  const nonce = nextNonce();
+  const postData = new URLSearchParams({ nonce }).toString();
+  const signature = createKrakenSignature(path, nonce, postData, apiSecret);
+  const response = await fetch(`${KRAKEN_PRIVATE}/${endpoint}`, {
+    method: "POST",
+    headers: {
+      "API-Key": apiKey,
+      "API-Sign": signature,
+      "Content-Type": "application/x-www-form-urlencoded",
+      Accept: "application/json",
+      "User-Agent": "BorisWealthHive/0.1",
+    },
+    body: postData,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Kraken private API HTTP ${response.status} on ${endpoint}`);
+  }
+  const payload = (await response.json()) as { error?: string[]; result?: T };
+  if (payload.error?.length) {
+    throw new Error(`Kraken private API error: ${payload.error.join("; ")}`);
+  }
+  if (!payload.result) {
+    throw new Error(`Kraken private API returned no result for ${endpoint}`);
+  }
+  return payload.result;
+}
+
+export interface AvailableUsdBalance {
+  asset: "ZUSD" | "USD" | null;
+  availableUsd: number;
+  fetchedAt: string;
+}
+
+/**
+ * Reads available USD cash only. Crypto holdings and stablecoins are excluded
+ * so their value is never mistaken for immediately available USD capital.
+ */
+export async function getAvailableUsdBalance(): Promise<AvailableUsdBalance> {
+  const balances = await privatePost<BalanceExResponse["result"]>("BalanceEx");
+  const asset = balances.ZUSD ? "ZUSD" : balances.USD ? "USD" : null;
+  if (!asset) {
+    return { asset: null, availableUsd: 0, fetchedAt: new Date().toISOString() };
+  }
+
+  const entry = balances[asset];
+  const balance = Number(entry.balance ?? 0);
+  const credit = Number(entry.credit ?? 0);
+  const creditUsed = Number(entry.credit_used ?? 0);
+  const held = Number(entry.hold_trade ?? 0);
+  if (![balance, credit, creditUsed, held].every(Number.isFinite)) {
+    throw new Error("Kraken returned an invalid USD balance");
+  }
+
+  const availableUsd = balance + credit - creditUsed - held;
+  if (!Number.isFinite(availableUsd) || availableUsd < 0) {
+    throw new Error("Kraken returned a negative or invalid available USD balance");
+  }
+
+  return {
+    asset,
+    availableUsd: Math.round(availableUsd * 100) / 100,
+    fetchedAt: new Date().toISOString(),
+  };
+}
