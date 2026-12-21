@@ -10,9 +10,13 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@v6
+        with:
+          # Format the PR head branch, not GitHub's synthetic merge commit.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: true
 
       - uses: actions/setup-node@v6
         with:
@@ -20,6 +24,10 @@ jobs:
           cache: "npm"
 
       - run: npm ci
+
+      - name: Apply Prettier formatting to same-repository pull requests
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: npx prettier --write "src/**/*.ts" "test/**/*.ts"
 
       - name: Type check
         run: npm run typecheck
@@ -29,3 +37,18 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+      - name: Commit formatting changes to the pull request
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if git diff --quiet; then
+            echo "No formatting changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src test
+          git commit -m "style: apply Prettier formatting"
+          git push origin "HEAD:${PR_BRANCH}"
