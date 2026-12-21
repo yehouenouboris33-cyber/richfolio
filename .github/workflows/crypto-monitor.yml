@@ -4,8 +4,8 @@ name: Crypto Monitor
 #
 # Deliberately a SEPARATE workflow from portfolio-monitor.yml. Its `state/`
 # cache is shared across its own runs, so folding crypto in would let a crypto
-# run clobber the equity morning baseline; this workflow caches only its own
-# baseline file.
+# run clobber the equity morning baseline; this workflow caches its own
+# baseline and BORIS signal-deduplication state.
 #
 # It used to be separate for two further reasons, both since designed out: that
 # workflow's `send-weekly` job fired on every schedule tick (it no longer
