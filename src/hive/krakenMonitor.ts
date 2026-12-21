@@ -59,7 +59,9 @@ export async function runKrakenWatch(
     .split(",")
     .map((pair) => pair.trim())
     .filter(Boolean),
-  spreadWarningPct = Number(process.env.BORIS_KRAKEN_SPREAD_WARNING_PCT || "0.5"),
+  spreadWarningPct = Number.isFinite(Number(process.env.BORIS_KRAKEN_SPREAD_WARNING_PCT))
+    ? Math.max(0, Number(process.env.BORIS_KRAKEN_SPREAD_WARNING_PCT))
+    : 0.5,
 ): Promise<{ checked: number; warnings: number; failures: number }> {
   const snapshots: KrakenWatchSnapshot[] = [];
   const failures: Array<{ pair: string; reason: string }> = [];
