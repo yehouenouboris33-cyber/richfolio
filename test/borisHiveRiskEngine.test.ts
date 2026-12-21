@@ -8,6 +8,28 @@ describe("BORIS Hive Risk Engine", () => {
     assert.equal(result.decision, "NO TRADE");
     assert.equal(result.allowedSizeUsd, 0);
   });
+  it("reduces position size for round-trip fees and spread", () => {
+    const noCosts = evaluateRisk({
+      availableCapitalUsd: 1000,
+      entryPrice: 100,
+      invalidationPrice: 90,
+      riskPctOfCapital: 0.01,
+      maxPositionPct: 1,
+      estimatedFeesPct: 0,
+      spreadPct: 0,
+    });
+    const withCosts = evaluateRisk({
+      availableCapitalUsd: 1000,
+      entryPrice: 100,
+      invalidationPrice: 90,
+      riskPctOfCapital: 0.01,
+      maxPositionPct: 1,
+      estimatedFeesPct: 0.26,
+      spreadPct: 0.1,
+    });
+    assert.ok(withCosts.allowedSizeUsd < noCosts.allowedSizeUsd);
+  });
+
   it("blocks negative capital", () => {
     const result = evaluateRisk({ availableCapitalUsd: -100, entryPrice: 46000, invalidationPrice: 44000 });
     assert.equal(result.decision, "WAIT");
