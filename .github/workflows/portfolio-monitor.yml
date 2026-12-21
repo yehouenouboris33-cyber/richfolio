@@ -209,7 +209,7 @@ jobs:
   # missed.
   #
   # The Cloudflare Worker now dispatches a `weekly` event at a known time
-  # (Sunday 22:30 UTC), and the `npm run weekly` step in send-brief above — which
+  # (Monday 08:30 UTC for the Burkina Faso schedule), and the `npm run weekly` step in send-brief above — which
   # already existed for `workflow_dispatch` — handles it. The weekday is named by
   # the caller rather than inferred by the callee, so a late dispatch still sends
   # the right report.
