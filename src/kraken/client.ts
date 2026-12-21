@@ -46,11 +46,32 @@ export async function getMarketSnapshot(pair: string) {
   if (!resolved) throw new Error(`Unknown or unavailable Kraken pair: ${pair}`);
   const { result, meta } = await getTicker(resolved.krakenPair);
   const ticker = result[resolved.krakenPair];
-  if (!ticker) throw new Error(`No ticker data for ${resolved.krakenPair}`);
+  if (
+    !ticker ||
+    !Array.isArray(ticker.a) ||
+    !Array.isArray(ticker.b) ||
+    !Array.isArray(ticker.c) ||
+    !Array.isArray(ticker.v) ||
+    !Array.isArray(ticker.h) ||
+    !Array.isArray(ticker.l) ||
+    ticker.a.length === 0 ||
+    ticker.b.length === 0 ||
+    ticker.c.length === 0
+  ) {
+    throw new Error(`Incomplete ticker data for ${resolved.krakenPair}`);
+  }
   const last = Number(ticker.c[0]);
   const bid = Number(ticker.b[0]);
   const ask = Number(ticker.a[0]);
-  if (![last, bid, ask].every(Number.isFinite) || last <= 0 || bid <= 0 || ask <= 0) throw new Error("Invalid Kraken ticker values");
+  if (
+    ![last, bid, ask].every(Number.isFinite) ||
+    last <= 0 ||
+    bid <= 0 ||
+    ask <= 0 ||
+    ask < bid
+  ) {
+    throw new Error("Invalid Kraken ticker values");
+  }
   return {
     pair: resolved.krakenPair, last, bid, ask,
     spreadPct: ((ask - bid) / last) * 100,
