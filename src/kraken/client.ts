@@ -53,7 +53,7 @@ export async function getMarketSnapshot(pair: string) {
     !Array.isArray(ticker.c) ||
     !Array.isArray(ticker.v) ||
     !Array.isArray(ticker.h) ||
-    !Array.isArray(ticker.l) ||
+    !Array.isArray(ticker.l)
   ) {
     throw new Error(`Incomplete ticker data for ${resolved.krakenPair}`);
   }
