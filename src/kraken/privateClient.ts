@@ -31,9 +31,10 @@ export function createKrakenSignature(
   postData: string,
   apiSecret: string,
 ): string {
-  const message = path + createHash("sha256").update(nonce + postData).digest();
+  const payloadHash = createHash("sha256").update(nonce + postData).digest();
   return createHmac("sha512", Buffer.from(apiSecret, "base64"))
-    .update(message)
+    .update(path)
+    .update(payloadHash)
     .digest("base64");
 }
 
