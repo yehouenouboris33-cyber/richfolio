@@ -10,6 +10,8 @@ export interface KrakenDecisionOptions {
   availableCapitalUsd?: number;
   estimatedFeesPct?: number;
   fundamentalNewsScore?: number | null;
+  existingExposureUsd?: number;
+  exposureVerified?: boolean;
 }
 
 function scoreTrend(trend: "bullish" | "bearish" | "neutral"): number {
@@ -64,7 +66,9 @@ export function evaluateKrakenOpportunity(
   const atrPct = (technical.daily.atr14 / market.last) * 100;
   const rewardRiskScore = atrPct > 0 && atrPct <= 5 ? 10 : atrPct <= 8 ? 5 : 0;
   const bearishFundamentals = fundamentalAvailable && fundamentalNews <= 3;
+  const exposureVerified = options.exposureVerified === true;
   const falseSignalRisk =
+    !exposureVerified ||
     technical.alignment !== "bullish" ||
     technical.hourly.momentum === "overbought" ||
     technical.fourHourly.momentum === "overbought" ||
@@ -77,7 +81,7 @@ export function evaluateKrakenOpportunity(
   // A trade recommendation requires an actual NewsAPI + Gemini sentiment
   // verdict. Missing news credentials or an unavailable verdict keeps the
   // data-quality gate closed; technical-only signals are never promoted.
-  const dataQuality = fundamentalAvailable ? 75 : 45;
+  const dataQuality = fundamentalAvailable && exposureVerified ? 75 : 45;
   const invalidationPrice = Math.max(
     market.last - 2 * technical.daily.atr14,
     market.last * 0.5,
@@ -102,6 +106,7 @@ export function evaluateKrakenOpportunity(
       spreadPct: market.spreadPct,
       ordermin: market.ordermin,
       costmin: market.costmin,
+      existingExposureUsd: options.existingExposureUsd ?? 0,
     },
     dataQuality,
     falseSignalRisk,
@@ -109,6 +114,6 @@ export function evaluateKrakenOpportunity(
     justification:
       "Évaluation technique multi-unités de temps à partir des bougies Kraken clôturées.",
     risksText:
-      "Sentiment actualités vérifié uniquement si NewsAPI et Gemini répondent ; solde Kraken non vérifié automatiquement.",
+      "Sentiment actualités et exposition existante doivent être vérifiés ; aucune position n'est ajoutée sans lecture du compte Kraken.",
   });
 }
