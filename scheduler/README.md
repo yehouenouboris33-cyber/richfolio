@@ -11,7 +11,7 @@ worsening drift in [community discussion #196910](https://github.com/orgs/commun
 (open since 2026-05-25): drift "has got worse", caused by load balancing under >30% growth in
 scheduled job volume, with no committed fix date.
 
-Measured on this repo, the `0 22 * * *` daily brief fired:
+Historical upstream measurements (before this fork): the `0 22 * * *` daily brief fired:
 
 | Date       | Fired (UTC) | Drift      | Email landed (AEST) |
 | ---------- | ----------- | ---------- | ------------------- |
