@@ -83,6 +83,30 @@ describe("BORIS HIVE Kraken decision adapter", () => {
     assert.equal(result.decision, "WAIT");
   });
 
+  it("issues BUY only when news, holdings, fees, market, and capital are verified", () => {
+    const result = evaluateKrakenOpportunity(market, technical, {
+      availableCapitalUsd: 1000,
+      estimatedFeesPct: 0.26,
+      feeVerified: true,
+      fundamentalNewsScore: 15,
+      existingExposureUsd: 0,
+      exposureVerified: true,
+    });
+    assert.equal(result.decision, "STRONG BUY");
+    assert.ok(result.riskResult.allowedSizeUsd > 0);
+  });
+
+  it("waits when account-specific taker fees are unavailable", () => {
+    const result = evaluateKrakenOpportunity(market, technical, {
+      availableCapitalUsd: 1000,
+      estimatedFeesPct: 0.26,
+      fundamentalNewsScore: 15,
+      existingExposureUsd: 0,
+      exposureVerified: true,
+    });
+    assert.equal(result.decision, "WAIT");
+  });
+
   it("blocks a trade when verified capital is zero", () => {
     const result = evaluateKrakenOpportunity(market, technical, {
       availableCapitalUsd: 0,
