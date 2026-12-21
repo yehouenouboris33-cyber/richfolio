@@ -53,26 +53,24 @@
  * reaches crypto-monitor.yml with no routing logic here.
  */
 export const TRIGGERS = {
-  // 8:00am AEST. The one genuinely time-anchored run: it writes the morning
-  // baseline that every intraday comparison is measured against.
-  "0 22 * * *": "daily",
+  // Burkina Faso uses UTC year-round. The 08:00 daily brief writes the
+  // morning baseline that every intraday comparison is measured against.
+  "0 8 * * *": "daily",
 
-  // Sunday 22:30 UTC = Monday 8:30am AEST. Deliberately 30min after the daily
-  // rather than sharing its slot, so the two never run concurrently against the
-  // same state/ cache.
+  // Monday 08:30 UTC in Burkina Faso. Deliberately 30min after the daily
+  // brief, so the two never run concurrently against the same state/cache.
   //
   // This replaces portfolio-monitor.yml's old `send-weekly` job, which ran on
   // every schedule tick and decided by asking the RUNNER for the weekday
   // (`date -u +%u`). Drift silently broke that: a Sunday 22:00 cron delivered
   // at Monday 03:00 UTC computes day=1 and skips the weekly entirely. Naming
   // the mode in the dispatch removes the guesswork.
-  "30 22 * * SUN": "weekly",
+  "30 8 * * MON": "weekly",
 
-  // 1:15pm / 5:15pm / 9:15pm AEST, and 12:15am AEST next day. Weekdays only.
-  // Collapsed from four separate GitHub crons (3:15/7:00/10:45/14:30) into one
-  // expression to stay inside the 5-trigger free-plan budget. Minute :15 keeps
-  // them off the crypto schedule's :00 slots, as the original spacing did.
-  "15 3,7,11,14 * * MON-FRI": "intraday",
+  // Weekday checks at 09:15, 13:15, 17:15, and 21:15 Burkina Faso time (UTC).
+  // One expression keeps the Worker within the 5-trigger free-plan budget.
+  // Minute :15 keeps these checks off the crypto schedule's :00 slots.
+  "15 9,13,17,21 * * MON-FRI": "intraday",
 
   // Every 3 hours. Crypto trades 24/7, so unlike the equity intraday runs these
   // always have real price movement to compare against.
