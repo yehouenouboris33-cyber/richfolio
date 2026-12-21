@@ -1,0 +1,35 @@
+name: BORIS WEALTH HIVE LITE
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: boris-wealth-hive-lite
+  cancel-in-progress: false
+
+jobs:
+  market-watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore signal memory
+        uses: actions/cache@v4
+        with:
+          path: .boris-lite
+          key: boris-lite-${{ github.run_id }}
+          restore-keys: |
+            boris-lite-
+
+      - name: Run BTC and ETH surveillance
+        run: node scripts/boris-wealth-lite.mjs
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
