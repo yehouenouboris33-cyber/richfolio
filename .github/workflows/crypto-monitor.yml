@@ -89,9 +89,9 @@ jobs:
         env:
           CONFIG_JSON: ${{ vars.CONFIG_JSON }}
 
-      # Only this workflow's own baseline is cached. Scoping the path (rather
-      # than all of state/) is what keeps a crypto run from overwriting the
-      # equity morning baseline that portfolio-monitor.yml depends on.
+      # This workflow caches its own baseline and BORIS signal-deduplication
+      # state. Scoping the path (rather than all of state/) keeps a crypto run
+      # from overwriting the equity morning baseline used by portfolio-monitor.yml.
       - uses: actions/cache@v5
         with:
           path: |
