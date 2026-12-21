@@ -72,11 +72,15 @@ export async function runKrakenWatch(
   const failures: Array<{ pair: string; reason: string }> = [];
   let newsSentiment: Record<string, string> = {};
   let availableCapitalUsd = 0;
+  let assetBalances: Record<string, number> = {};
+  let accountBalancesVerified = false;
 
   if (process.env.KRAKEN_API_KEY && process.env.KRAKEN_API_SECRET) {
     try {
       const balance = await getAvailableUsdBalance();
       availableCapitalUsd = balance.availableUsd;
+      assetBalances = balance.assetBalances;
+      accountBalancesVerified = true;
       console.log(
         `BORIS Kraken available USD balance: ${availableCapitalUsd.toFixed(2)} USD (${balance.asset ?? "no USD wallet"})`,
       );
@@ -135,10 +139,28 @@ export async function runKrakenWatch(
                 : sentiment === "bearish"
                   ? 0
                   : null;
+        const asset = snapshot.pair.toUpperCase().includes("ETH")
+          ? "ETH"
+          : snapshot.pair.toUpperCase().includes("XBT")
+            ? "BTC"
+            : null;
+        const balanceKeys =
+          asset === "BTC"
+            ? ["XXBT", "XBT", "BTC"]
+            : asset === "ETH"
+              ? ["XETH", "ETH"]
+              : [];
+        const existingQuantity = balanceKeys.reduce(
+          (sum, key) => sum + (assetBalances[key] ?? 0),
+          0,
+        );
+        const existingExposureUsd = existingQuantity * snapshot.last;
         const decision = evaluateKrakenOpportunity(snapshot, technical, {
           availableCapitalUsd,
           estimatedFeesPct: Number(process.env.BORIS_KRAKEN_FEE_PCT ?? 0.26),
           fundamentalNewsScore,
+          existingExposureUsd,
+          exposureVerified: accountBalancesVerified && asset !== null,
         });
         console.log(
           `BORIS Kraken decision ${snapshot.pair}: ${decision.decision}, score=${decision.totalScore}/100, reason=${decision.riskResult.reason}`,
