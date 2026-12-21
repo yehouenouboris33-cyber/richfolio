@@ -69,6 +69,22 @@ export async function runKrakenWatch(
 ): Promise<{ checked: number; warnings: number; failures: number }> {
   const snapshots: KrakenWatchSnapshot[] = [];
   const failures: Array<{ pair: string; reason: string }> = [];
+  let newsSentiment: Record<string, string> = {};
+
+  if (process.env.NEWS_API_KEY) {
+    try {
+      const newsModule = await import("../fetchNews.js");
+      await newsModule.fetchNews(["BTC", "ETH"]);
+      newsSentiment = newsModule.getNewsSentiment();
+    } catch (error) {
+      console.warn(
+        "BORIS Kraken news context unavailable:",
+        error instanceof Error ? error.message : error,
+      );
+    }
+  } else {
+    console.log("BORIS Kraken: NEWS_API_KEY absent; fundamental gate remains closed");
+  }
 
   for (const pair of pairs) {
     try {
@@ -82,9 +98,26 @@ export async function runKrakenWatch(
         console.log(
           `BORIS Kraken technical ${snapshot.pair}: alignment=${technical.alignment}, H1 RSI=${technical.hourly.rsi14.toFixed(1)}, H4 RSI=${technical.fourHourly.rsi14.toFixed(1)}, D1 RSI=${technical.daily.rsi14.toFixed(1)}`,
         );
+        const asset = snapshot.pair.toUpperCase().includes("ETH")
+          ? "ETH"
+          : snapshot.pair.toUpperCase().includes("XBT")
+            ? "BTC"
+            : null;
+        const sentiment = asset ? newsSentiment[asset] : undefined;
+        const fundamentalNewsScore =
+          sentiment === "bullish"
+            ? 15
+            : sentiment === "neutral"
+              ? 7
+              : sentiment === "mixed"
+                ? 4
+                : sentiment === "bearish"
+                  ? 0
+                  : null;
         const decision = evaluateKrakenOpportunity(snapshot, technical, {
           availableCapitalUsd: Number(process.env.BORIS_AVAILABLE_CAPITAL_USD ?? 0),
           estimatedFeesPct: Number(process.env.BORIS_KRAKEN_FEE_PCT ?? 0.26),
+          fundamentalNewsScore,
         });
         console.log(
           `BORIS Kraken decision ${snapshot.pair}: ${decision.decision}, score=${decision.totalScore}/100, reason=${decision.riskResult.reason}`,
