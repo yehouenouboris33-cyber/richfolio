@@ -48,6 +48,15 @@ describe("BORIS HIVE Kraken decision adapter", () => {
     assert.equal(result.totalScore, 85);
   });
 
+  it("waits when news sentiment is mixed", () => {
+    const result = evaluateKrakenOpportunity(market, technical, {
+      availableCapitalUsd: 1000,
+      fundamentalNewsScore: 4,
+      exposureVerified: true,
+    });
+    assert.equal(result.decision, "WAIT");
+  });
+
   it("blocks a trade when verified capital is zero", () => {
     const result = evaluateKrakenOpportunity(market, technical, {
       availableCapitalUsd: 0,
