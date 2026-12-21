@@ -49,11 +49,17 @@ export function computeTotalScore(b: ScoreBreakdown): number {
 export function makeDecision(input: DecisionInput): HiveDecision {
   const totalScore = computeTotalScore(input.score);
   const riskResult = evaluateRisk(input.risk);
-  const dataQuality = clamp(input.dataQuality, 100);
-  const falseSignalRisk = clamp(input.falseSignalRisk, 100);
+  const dataQuality = Number.isFinite(input.dataQuality)
+    ? clamp(input.dataQuality, 100)
+    : 0;
+  const falseSignalRisk = Number.isFinite(input.falseSignalRisk)
+    ? clamp(input.falseSignalRisk, 100)
+    : 100;
   let decision: Decision = "WAIT";
 
-  if (riskResult.decision === "NO TRADE" || riskResult.allowedSizeUsd <= 0) decision = "NO TRADE";
+  if (riskResult.decision === "NO TRADE") decision = "NO TRADE";
+  else if (riskResult.decision === "WAIT" || riskResult.allowedSizeUsd <= 0)
+    decision = "WAIT";
   else if (falseSignalRisk >= 60 || dataQuality < 50) decision = "WAIT";
   else if (totalScore >= 85) decision = "STRONG BUY";
   else if (totalScore >= 70) decision = "BUY";
