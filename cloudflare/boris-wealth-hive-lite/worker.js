@@ -25,7 +25,7 @@ const ASSETS = [
   {id:"COINx",label:"Coinbase",pair:"COINxUSD",kind:"xstock",icon:"C"}
 ];
 const INTERVALS = new Set([1,5,15,30,60,240,1440]);
-const PAGE = String.raw\`<!doctype html>
+const PAGE = `<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d18"><title>BORIS WEALTH HIVE — Market Intelligence</title>
 <script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"><\/script>
 <style>
@@ -83,7 +83,7 @@ function intervalLabel(i){return i===1440?'1 jour':i===240?'4 heures':i+' min'}
 async function refresh(){if(loading)return;loading=true;$('refresh').disabled=true;$('refresh').textContent='Actualisation…';try{await getMarkets();toast('Marchés actualisés')}catch(e){toast(e.message)}finally{loading=false;$('refresh').disabled=false;$('refresh').textContent='↻ Actualiser'}}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>updateCategory(b.dataset.tab));document.querySelectorAll('[data-watch]').forEach(b=>b.onclick=()=>updateCategory(b.dataset.watch));document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{interval=Number(b.dataset.i);document.querySelectorAll('[data-i]').forEach(x=>x.classList.toggle('active',x===b));if(current)selectAsset(current)});$('search').oninput=renderList;$('refresh').onclick=refresh;initChart();getMarkets().catch(e=>{setText('connection','Connexion marché indisponible');setText('chart-status',e.message);toast(e.message)});setInterval(()=>{if(current&&current.available)selectAsset(current)},60000);
 })();
-<\/script></body></html>\`;
+<\/script></body></html>`;
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","access-control-allow-origin":"*"}})}
 async function kraken(path){const r=await fetch("https://api.kraken.com/0/public/"+path,{signal:AbortSignal.timeout(18000)});if(!r.ok)throw Error("Kraken HTTP "+r.status);const d=await r.json();if(d.error&&d.error.length)throw Error(d.error.join(", "));return d.result}
 function ema(values,p){const k=2/(p+1);let x=values[0];for(let i=1;i<values.length;i++)x=values[i]*k+x*(1-k);return x}
