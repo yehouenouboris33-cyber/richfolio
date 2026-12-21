@@ -18,6 +18,8 @@ export interface KrakenWatchSnapshot {
   volume24h: number;
   high24h: number;
   low24h: number;
+  ordermin: number | null;
+  costmin: number | null;
   status: string | null;
   meta: { fetchedAt: string; freshnessMs: number };
 }
