@@ -16,6 +16,8 @@ const BATCH_SIZE = 5; // tickers per request — keeps OR queries manageable
 // Override search terms for tickers where the Yahoo name is too generic or unhelpful.
 // Most tickers auto-generate search terms from Yahoo's shortName (e.g. "Apple Inc." → "Apple").
 const TICKER_NAME_OVERRIDES: Record<string, string[]> = {
+  BTC: ["Bitcoin", "BTC"],
+  ETH: ["Ethereum", "ETH"],
   VOO: ["S&P 500", "S&P500"],
   QQQ: ["Nasdaq", "NASDAQ"],
   SMH: ["semiconductor ETF", "chip stocks"],

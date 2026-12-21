@@ -11,7 +11,7 @@ worsening drift in [community discussion #196910](https://github.com/orgs/commun
 (open since 2026-05-25): drift "has got worse", caused by load balancing under >30% growth in
 scheduled job volume, with no committed fix date.
 
-Measured on this repo, the `0 22 * * *` daily brief fired:
+Historical upstream measurements (before this fork): the `0 22 * * *` daily brief fired:
 
 | Date       | Fired (UTC) | Drift      | Email landed (AEST) |
 | ---------- | ----------- | ---------- | ------------------- |
@@ -39,12 +39,14 @@ time awaiting `fetch()` toward CPU time, and this Worker only builds a small JSO
 
 ## Schedule
 
-| Cron (UTC)                  | Dispatches | Local (AEST)                       |
-| --------------------------- | ---------- | ---------------------------------- |
-| `0 22 * * *`                | `daily`    | 8:00am                             |
-| `30 22 * * SUN`             | `weekly`   | Monday 8:30am                      |
-| `15 3,7,11,14 * * MON-FRI`  | `intraday` | 1:15pm / 5:15pm / 9:15pm / 12:15am |
-| `0 */3 * * *`               | `crypto`   | every 3 hours                      |
+The schedule below is aligned to Burkina Faso (UTC year-round; no daylight-saving adjustment).
+
+| Cron (UTC)                    | Dispatches | Burkina Faso local time (UTC) |
+| ----------------------------- | ---------- | ----------------------------- |
+| `0 8 * * *`                    | `daily`    | 08:00                         |
+| `30 8 * * MON`                 | `weekly`   | Monday 08:30                  |
+| `15 9,13,17,21 * * MON-FRI`   | `intraday` | 09:15 / 13:15 / 17:15 / 21:15 |
+| `0 */3 * * *`                  | `crypto`   | every 3 hours                 |
 
 > ⚠️ **Day-of-week is spelled, never numbered.** Cloudflare follows Quartz: **`1` = Sunday**,
 > `7` = Saturday — where Unix cron has `1` = Monday. A numeric `1-5` therefore means **Sun–Thu**,
@@ -52,9 +54,8 @@ time awaiting `fetch()` toward CPU time, and this Worker only builds a small JSO
 > is rejected outright, so the wrong-by-one-day case is the one that reaches production.
 > `test/scheduler.test.ts` fails the build on any numeric day-of-week.
 
-The four intraday runs were collapsed from four separate GitHub crons (3:15/7:00/10:45/14:30) into
-one expression to stay inside the 5-trigger budget. Minute `:15` keeps them clear of the crypto
-schedule's `:00` slots, as the original spacing did.
+The four weekday intraday checks are grouped into one expression to stay inside the 5-trigger
+budget. Minute `:15` keeps them clear of the crypto schedule's `:00` slots.
 
 Each event type **is** the run mode: the workflows filter on it via `repository_dispatch.types` and
 read `github.event.action` in their "Determine mode" step.
@@ -65,7 +66,7 @@ read `github.event.action` in their "Determine mode" step.
 
 A [fine-grained PAT](https://github.com/settings/personal-access-tokens/new):
 
-- **Repository access** → Only select repositories → `furic/richfolio`
+- **Repository access** → Only select repositories → `yehouenouboris33-cyber/richfolio`
 - **Permissions** → Repository permissions → **Contents: Read and write** (this is what the
   `repository_dispatch` API requires)
 - **Expiration** → up to 1 year
@@ -122,7 +123,7 @@ curl "http://localhost:8787/__scheduled?cron=0+22+*+*+*"
 to richfolio's own Node process and the Worker runtime never sees it. `.dev.vars` is gitignored.)
 
 A run should appear at
-[Actions → Portfolio Monitor](https://github.com/furic/richfolio/actions/workflows/portfolio-monitor.yml)
+[Actions → Portfolio Monitor](https://github.com/yehouenouboris33-cyber/richfolio/actions/workflows/portfolio-monitor.yml)
 within seconds, titled `Portfolio Monitor — daily`.
 
 To check the token alone without triggering anything, POST a dispatch type no workflow claims — a
@@ -131,7 +132,7 @@ valid token returns 204 and nothing runs:
 ```bash
 curl -i -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
   -H "Accept: application/vnd.github+json" -H "User-Agent: richfolio-scheduler" \
-  https://api.github.com/repos/furic/richfolio/dispatches \
+  https://api.github.com/repos/yehouenouboris33-cyber/richfolio/dispatches \
   -d '{"event_type":"permission-check"}'
 ```
 

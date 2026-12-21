@@ -4,8 +4,8 @@ name: Crypto Monitor
 #
 # Deliberately a SEPARATE workflow from portfolio-monitor.yml. Its `state/`
 # cache is shared across its own runs, so folding crypto in would let a crypto
-# run clobber the equity morning baseline; this workflow caches only its own
-# baseline file.
+# run clobber the equity morning baseline; this workflow caches its own
+# baseline and BORIS signal-deduplication state.
 #
 # It used to be separate for two further reasons, both since designed out: that
 # workflow's `send-weekly` job fired on every schedule tick (it no longer
@@ -36,8 +36,8 @@ run-name: >-
 on:
   repository_dispatch:
     # Fired by scheduler/ every 3 hours: 00,03,06,09,12,15,18,21 UTC. Still no
-    # collision with portfolio-monitor.yml's 22:00 daily, 22:30 weekly, or its
-    # 03:15/07:15/11:15/14:15 intraday slots.
+    # collision with portfolio-monitor.yml's 08:00 daily, 08:30 weekly, or its
+    # 09:15/13:15/17:15/21:15 intraday slots.
     types: [crypto]
   workflow_dispatch:
     inputs:
@@ -48,6 +48,7 @@ on:
         type: choice
         options:
           - crypto
+          - boris-test
           # Contract check against crypto.com's public API. Run this from a
           # runner before trusting the schedule: crypto.com geo-restricts
           # trading for US residents, and while market data has never been
@@ -88,12 +89,14 @@ jobs:
         env:
           CONFIG_JSON: ${{ vars.CONFIG_JSON }}
 
-      # Only this workflow's own baseline is cached. Scoping the path (rather
-      # than all of state/) is what keeps a crypto run from overwriting the
-      # equity morning baseline that portfolio-monitor.yml depends on.
+      # This workflow caches its own baseline and BORIS signal-deduplication
+      # state. Scoping the path (rather than all of state/) keeps a crypto run
+      # from overwriting the equity morning baseline used by portfolio-monitor.yml.
       - uses: actions/cache@v5
         with:
-          path: state/crypto-baseline.json
+          path: |
+            state/crypto-baseline.json
+            state/boris-kraken-signals.json
           key: crypto-state-${{ github.run_id }}
           restore-keys: |
             crypto-state-
@@ -102,16 +105,31 @@ jobs:
         if: github.event.inputs.mode == 'smoke'
         run: npm run smoke:crypto
 
+      # Manual end-to-end check for the BORIS HIVE Kraken read-only feed and Telegram delivery.
+      - name: BORIS HIVE Kraken + Telegram test
+        if: github.event.inputs.mode == 'boris-test'
+        run: npm run hive:kraken-watch -- --test-notification
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          KRAKEN_API_KEY: ${{ secrets.KRAKEN_API_KEY }}
+          KRAKEN_API_SECRET: ${{ secrets.KRAKEN_API_SECRET }}
+          NEWS_API_KEY: ${{ secrets.NEWS_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY_CRYPTO }}
+          BORIS_KRAKEN_PAIRS: ${{ vars.BORIS_KRAKEN_PAIRS || 'XBTUSD,ETHUSD' }}
+          BORIS_KRAKEN_SPREAD_WARNING_PCT: ${{ vars.BORIS_KRAKEN_SPREAD_WARNING_PCT || '0.5' }}
+
       # `github.event.inputs` is null for repository_dispatch, so this is the
       # branch every scheduled run takes; only an explicit manual `smoke`
       # selection goes the other way.
       - name: Crypto cross-pair check
-        if: github.event.inputs.mode != 'smoke'
+        if: github.event_name == 'repository_dispatch' || github.event.inputs.mode == 'crypto'
         run: npm run crypto
         env:
           # Separate Gemini key so the 8x/day cadence has its own ~20 req/day
           # quota instead of competing with the equity schedule's.
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY_CRYPTO }}
+          NEWS_API_KEY: ${{ secrets.NEWS_API_KEY }}
           # Required, not cosmetic: Google retires models for NEW keys first, and
           # a freshly created key gets `404 gemini-2.5-flash is no longer
           # available to new users` while older keys on the same model keep
@@ -135,5 +153,9 @@ jobs:
           RECIPIENT_EMAIL: ${{ vars.RECIPIENT_EMAIL }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          KRAKEN_API_KEY: ${{ secrets.KRAKEN_API_KEY }}
+          KRAKEN_API_SECRET: ${{ secrets.KRAKEN_API_SECRET }}
+          BORIS_KRAKEN_PAIRS: ${{ vars.BORIS_KRAKEN_PAIRS || 'XBTUSD,ETHUSD' }}
+          BORIS_KRAKEN_SPREAD_WARNING_PCT: ${{ vars.BORIS_KRAKEN_SPREAD_WARNING_PCT || '0.5' }}
           # No social credentials: conversion signals on thin books are personal,
           # and src/index.ts does not post from this mode regardless.

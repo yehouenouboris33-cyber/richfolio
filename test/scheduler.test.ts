@@ -109,6 +109,12 @@ describe("scheduler wiring", () => {
     );
   });
 
+  test("daily, weekly, and intraday schedules use Burkina Faso UTC", () => {
+    assert.ok(wrangler.triggers.crons.includes("0 8 * * *"));
+    assert.ok(wrangler.triggers.crons.includes("30 8 * * MON"));
+    assert.ok(wrangler.triggers.crons.includes("15 9,13,17,21 * * MON-FRI"));
+  });
+
   test("every dispatch type is accepted by exactly one workflow", () => {
     const accepted = {
       "portfolio-monitor.yml": readWorkflowDispatchTypes("portfolio-monitor.yml"),

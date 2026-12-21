@@ -8,7 +8,8 @@ import type { QuoteData } from "./fetchPrices.js";
 import { escapeHtmlAttr, formatMoney } from "./util.js";
 import { hasStrongBuyVote } from "./aiAggregation.js";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resendApiKey = process.env.RESEND_API_KEY;
+const resend = resendApiKey ? new Resend(resendApiKey) : null;
 
 // ── Styles ──────────────────────────────────────────────────────────
 const S = {
@@ -569,6 +570,11 @@ export async function sendBrief(
   priceData: Record<string, QuoteData> = {},
   fxSkipped: Array<{ ticker: string; reason: string }> = [],
 ): Promise<void> {
+  if (!resend) {
+    console.log("Resend not configured — skipping daily brief email.");
+    return;
+  }
+
   const html = buildEmailHtml(report, news, aiRecs, technicals, priceData, fxSkipped);
 
   const { error } = await resend.emails.send({
