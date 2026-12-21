@@ -129,12 +129,16 @@ export function evaluateRisk(input: RiskInput): RiskResult {
   }
 
   const riskAmount = capital * riskPct;
-  const sizeByRisk = riskAmount / stopDistance;
+  // Include both taker fees and one full quoted spread in the stop-loss
+  // distance. The cash cap also reserves the entry-side fee and half-spread.
+  const effectiveLossPct = stopDistance + 2 * feesPct + spreadPct;
+  const sizeByRisk = riskAmount / effectiveLossPct;
   const maxByCapital = Math.max(
     0,
     capital * maxPosPct - existingExposure,
   );
-  let allowed = Math.min(sizeByRisk, maxByCapital) * (1 - feesPct - spreadPct);
+  const entryCashBuffer = 1 + feesPct + spreadPct / 2;
+  let allowed = Math.min(sizeByRisk, maxByCapital / entryCashBuffer);
 
   if (costmin !== null && allowed < costmin) {
     notes.push(`Taille calculée < costmin Kraken (${costmin} USD)`);
