@@ -10,6 +10,7 @@
     "intraday": "tsx src/index.ts --intraday",
     "refresh": "tsx src/index.ts --refresh",
     "crypto": "tsx src/index.ts --crypto",
+    "hive:kraken-watch": "tsx src/hive/runKrakenWatch.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --import=tsx/esm --test test/*.test.ts",
     "smoke": "npx tsx smoke/smoke-fx.ts && npx tsx smoke/smoke-conversion.ts && npx tsx smoke/smoke-money-format.ts && npm run smoke:crypto",
