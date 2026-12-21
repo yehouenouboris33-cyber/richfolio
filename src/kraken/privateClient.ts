@@ -76,6 +76,7 @@ async function privatePost<T>(endpoint: string): Promise<T> {
 export interface AvailableUsdBalance {
   asset: "ZUSD" | "USD" | null;
   availableUsd: number;
+  assetBalances: Record<string, number>;
   fetchedAt: string;
 }
 
@@ -86,27 +87,30 @@ export interface AvailableUsdBalance {
 export async function getAvailableUsdBalance(): Promise<AvailableUsdBalance> {
   const balances = await privatePost<BalanceExResponse["result"]>("BalanceEx");
   const asset = balances.ZUSD ? "ZUSD" : balances.USD ? "USD" : null;
-  if (!asset) {
-    return { asset: null, availableUsd: 0, fetchedAt: new Date().toISOString() };
-  }
+  const assetBalances: Record<string, number> = {};
+  let availableUsd = 0;
 
-  const entry = balances[asset];
-  const balance = Number(entry.balance ?? 0);
-  const credit = Number(entry.credit ?? 0);
-  const creditUsed = Number(entry.credit_used ?? 0);
-  const held = Number(entry.hold_trade ?? 0);
-  if (![balance, credit, creditUsed, held].every(Number.isFinite)) {
-    throw new Error("Kraken returned an invalid USD balance");
-  }
-
-  const availableUsd = balance + credit - creditUsed - held;
-  if (!Number.isFinite(availableUsd) || availableUsd < 0) {
-    throw new Error("Kraken returned a negative or invalid available USD balance");
+  for (const [symbol, entry] of Object.entries(balances)) {
+    const balance = Number(entry.balance ?? 0);
+    const credit = Number(entry.credit ?? 0);
+    const creditUsed = Number(entry.credit_used ?? 0);
+    const held = Number(entry.hold_trade ?? 0);
+    if (![balance, credit, creditUsed, held].every(Number.isFinite)) {
+      throw new Error(`Kraken returned an invalid balance for ${symbol}`);
+    }
+    const total = balance + credit - creditUsed;
+    const available = total - held;
+    if (!Number.isFinite(total) || total < 0 || !Number.isFinite(available) || available < 0) {
+      throw new Error(`Kraken returned a negative or invalid balance for ${symbol}`);
+    }
+    assetBalances[symbol] = total;
+    if (symbol === asset) availableUsd = available;
   }
 
   return {
     asset,
     availableUsd: Math.round(availableUsd * 100) / 100,
+    assetBalances,
     fetchedAt: new Date().toISOString(),
   };
 }
