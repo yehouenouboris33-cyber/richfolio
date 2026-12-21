@@ -48,6 +48,22 @@ describe("BORIS HIVE Kraken decision adapter", () => {
     assert.equal(result.totalScore, 85);
   });
 
+  it("waits when Kraken order minimum metadata is missing", () => {
+    const result = evaluateKrakenOpportunity(
+      { ...market, ordermin: null, costmin: null },
+      technical,
+      {
+        availableCapitalUsd: 1000,
+        estimatedFeesPct: 0.26,
+        feeVerified: true,
+        fundamentalNewsScore: 15,
+        existingExposureUsd: 0,
+        exposureVerified: true,
+      },
+    );
+    assert.equal(result.decision, "WAIT");
+  });
+
   it("waits when Kraken reports a market that is not online", () => {
     const result = evaluateKrakenOpportunity(
       { ...market, status: "maintenance" },
