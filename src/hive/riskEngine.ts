@@ -1,0 +1,104 @@
+/**
+ * Risk Management Engine — BORIS WEALTH HIVE INTELLIGENCE PRO
+ * Capital = 0 or insufficient → NO TRADE. No leverage or short selling.
+ */
+export type Decision = "STRONG BUY" | "BUY" | "HOLD" | "WAIT" | "SELL" | "NO TRADE";
+
+export interface RiskInput {
+  availableCapitalUsd: number;
+  monthlyContributionUsd?: number;
+  entryPrice: number;
+  invalidationPrice: number;
+  riskPctOfCapital?: number;
+  estimatedFeesPct?: number;
+  spreadPct?: number;
+  ordermin?: number | null;
+  costmin?: number | null;
+  existingExposureUsd?: number;
+  maxPositionPct?: number;
+}
+
+export interface RiskResult {
+  decision: Decision;
+  allowedSizeUsd: number;
+  reason: string;
+  riskAmountUsd: number;
+  notes: string[];
+}
+
+export function evaluateRisk(input: RiskInput): RiskResult {
+  const notes: string[] = [];
+  const capital = Math.max(0, Number(input.availableCapitalUsd) || 0);
+  const riskPct = input.riskPctOfCapital ?? 0.01;
+  const feesPct = (input.estimatedFeesPct ?? 0.26) / 100;
+  const spreadPct = (input.spreadPct ?? 0) / 100;
+  const maxPosPct = input.maxPositionPct ?? 0.1;
+
+  if (capital <= 0) {
+    return {
+      decision: "NO TRADE", allowedSizeUsd: 0,
+      reason: "CAPITAL INSUFFISANT — solde vérifié = 0 USD",
+      riskAmountUsd: 0,
+      notes: ["Aucun capital disponible.", "Un versement prévu n'est jamais un solde disponible."],
+    };
+  }
+
+  if (![input.entryPrice, input.invalidationPrice, riskPct, feesPct, spreadPct, maxPosPct].every(Number.isFinite)
+    || input.entryPrice <= 0 || riskPct <= 0 || riskPct > 0.05
+    || feesPct < 0 || spreadPct < 0 || feesPct + spreadPct >= 1
+    || maxPosPct <= 0 || maxPosPct > 1) {
+    return {
+      decision: "WAIT", allowedSizeUsd: 0,
+      reason: "Paramètres de risque invalides",
+      riskAmountUsd: 0, notes: ["Vérifier les prix, frais et limites de risque."],
+    };
+  }
+
+  const stopDistance = Math.abs(input.entryPrice - input.invalidationPrice) / input.entryPrice;
+  if (stopDistance <= 0 || !Number.isFinite(stopDistance)) {
+    return {
+      decision: "WAIT", allowedSizeUsd: 0,
+      reason: "Distance d'invalidation invalide",
+      riskAmountUsd: 0, notes: ["Impossible de calculer la taille de position."],
+    };
+  }
+
+  const riskAmount = capital * riskPct;
+  const sizeByRisk = riskAmount / stopDistance;
+  const maxByCapital = Math.max(0, capital * maxPosPct - Math.max(0, input.existingExposureUsd ?? 0));
+  let allowed = Math.min(sizeByRisk, maxByCapital) * (1 - feesPct - spreadPct);
+
+  if (input.costmin != null && allowed < input.costmin) {
+    notes.push(`Taille calculée < costmin Kraken (${input.costmin} USD)`);
+    allowed = 0;
+  }
+  if (input.ordermin != null) {
+    if (!Number.isFinite(input.ordermin) || input.ordermin <= 0) {
+      return { decision: "WAIT", allowedSizeUsd: 0, reason: "Minimum d'ordre Kraken invalide", riskAmountUsd: riskAmount, notes };
+    }
+    const minNotional = input.ordermin * input.entryPrice;
+    if (allowed < minNotional) {
+      notes.push(`Taille calculée < ordermin Kraken (≈ ${minNotional.toFixed(2)} USD)`);
+      allowed = 0;
+    }
+  }
+
+  if (allowed <= 0) {
+    return {
+      decision: "NO TRADE", allowedSizeUsd: 0,
+      reason: "Taille calculée insuffisante après frais / minimums d'ordre",
+      riskAmountUsd: Math.round(riskAmount * 100) / 100, notes,
+    };
+  }
+
+  return {
+    decision: "BUY",
+    allowedSizeUsd: Math.round(allowed * 100) / 100,
+    reason: "Risque acceptable selon les règles de préservation du capital",
+    riskAmountUsd: Math.round(riskAmount * 100) / 100, notes,
+  };
+}
+
+export function isTradeAllowed(result: RiskResult): boolean {
+  return result.decision !== "NO TRADE" && result.decision !== "WAIT" && result.allowedSizeUsd > 0;
+}
