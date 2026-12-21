@@ -48,6 +48,7 @@ Une analyse technique seule ne peut pas déclencher BUY : un verdict de sentimen
 - Le planificateur Cloudflare cible `yehouenouboris33-cyber/richfolio` et son déploiement est automatisé par `.github/workflows/deploy-scheduler.yml` après fusion sur `main`, si les secrets Cloudflare sont configurés.
 - Le workflow manuel `boris-test` permet de vérifier Kraken + Telegram.
 - Le solde USD disponible est lu via Kraken BalanceEx : solde détenu moins montants réservés. Les crédits sont volontairement exclus pour respecter l'interdiction d'emprunt.
+- Seuls les portefeuilles USD/ZUSD comptent comme liquidités disponibles ; USDT/USDC ne sont pas convertis en USD et ne financent donc pas un achat dans cette version.
 - Les frais taker réels sont lus via Kraken TradeVolume pour chaque paire ; sans frais vérifiés, le moteur reste en WAIT. Sans clés privées read-only valides, le capital reste à 0 USD et toute recommandation d'achat est bloquée.
 - La clé Kraken doit avoir uniquement la permission `Funds → Query` ; ne jamais activer les permissions d'ordre, de trading ou de retrait.
 
