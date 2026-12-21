@@ -98,7 +98,9 @@ export async function getAvailableUsdBalance(): Promise<AvailableUsdBalance> {
     if (![balance, credit, creditUsed, held].every(Number.isFinite)) {
       throw new Error(`Kraken returned an invalid balance for ${symbol}`);
     }
-    const total = balance + credit - creditUsed;
+    // Ignore all credit fields: the investment rules explicitly prohibit
+    // borrowing, so only owned cash/assets count toward capital and exposure.
+    const total = balance;
     const available = total - held;
     if (!Number.isFinite(total) || total < 0 || !Number.isFinite(available) || available < 0) {
       throw new Error(`Kraken returned a negative or invalid balance for ${symbol}`);
