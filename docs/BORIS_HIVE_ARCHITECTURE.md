@@ -58,7 +58,7 @@ Une analyse technique seule ne peut pas déclencher BUY : un verdict de sentimen
 4. Exécuter le test réel Kraken + Telegram depuis Actions.
 5. Valider la lecture BalanceEx read-only du solde USD, puis ajouter la lecture des positions et du prix de revient (sans endpoint de trading).
 6. Développer la décision SELL/HOLD fondée sur les positions réelles et le prix de revient.
-7. Ajouter une persistance et une déduplication des signaux pour éviter les notifications répétées.
+7. Ajouter un journal complet des signaux et le suivi de leur performance.
 8. Ajouter un journal de signaux et un paper trading avec frais/spread.
 9. Réaliser une période de validation sans argent réel avant toute utilisation opérationnelle.
 
@@ -68,10 +68,7 @@ Une analyse technique seule ne peut pas déclencher BUY : un verdict de sentimen
 - `npm test`
 - Les trois contrôles sont exécutés dans le workflow CI sur chaque mise à jour de PR.
 
-## Profil de départ
-- Pays : Burkina Faso
-- Plateforme : Kraken
-- Expérience : débutant
-- Risque : modéré
-- Capital actuel connu : 0 USD (à actualiser uniquement après vérification réelle)
-- Versements mensuels envisagés : 25–50 USD ; jamais considérés comme disponibles avant dépôt.
+## Politique de sécurité par défaut
+- Solde non vérifié ou absent : 0 USD disponible.
+- Aucun dépôt futur n'est compté avant confirmation sur le compte.
+- Aucune dette, marge, vente à découvert ou exécution automatique.
