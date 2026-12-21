@@ -1,6 +1,6 @@
 /**
  * Connects verified Kraken market observations to the shared decision and
- * risk engines. Missing fundamentals or unverified capital always block BUY.
+ * risk engines. Missing news, balance exposure, taker fees, or valid market data block BUY.
  */
 import type { KrakenWatchSnapshot } from "./krakenMonitor.js";
 import { makeDecision, type HiveDecision } from "./decisionEngine.js";
