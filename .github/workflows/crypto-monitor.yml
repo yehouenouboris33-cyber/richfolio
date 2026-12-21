@@ -152,6 +152,8 @@ jobs:
           RECIPIENT_EMAIL: ${{ vars.RECIPIENT_EMAIL }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          KRAKEN_API_KEY: ${{ secrets.KRAKEN_API_KEY }}
+          KRAKEN_API_SECRET: ${{ secrets.KRAKEN_API_SECRET }}
           BORIS_KRAKEN_PAIRS: ${{ vars.BORIS_KRAKEN_PAIRS || 'XBTUSD,ETHUSD' }}
           BORIS_KRAKEN_SPREAD_WARNING_PCT: ${{ vars.BORIS_KRAKEN_SPREAD_WARNING_PCT || '0.5' }}
           BORIS_KRAKEN_FEE_PCT: ${{ vars.BORIS_KRAKEN_FEE_PCT || '0.26' }}
