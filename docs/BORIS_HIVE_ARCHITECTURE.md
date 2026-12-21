@@ -17,7 +17,7 @@ Infrastructure d'intelligence financière modulaire, sécurisée et auditable co
 | Module | Fichier | Rôle |
 |---|---|---|
 | Kraken Client | `src/kraken/client.ts` | Ticker, AssetPairs, OHLC et récupération des bougies clôturées |
-| Kraken Private Client | `src/kraken/privateClient.ts` | BalanceEx en lecture seule ; calcule le solde USD disponible |
+| Kraken Private Client | `src/kraken/privateClient.ts` | BalanceEx et TradeVolume en lecture seule ; solde USD et frais taker réels |
 | Technical Analysis | `src/hive/technicalAnalysis.ts` | EMA20/EMA50, RSI14, ATR14 et alignement H1/H4/D1 |
 | Kraken Monitor | `src/hive/krakenMonitor.ts` | Surveillance du spread, statut du marché et qualité des données |
 | Kraken Decision Adapter | `src/hive/krakenDecisionAdapter.ts` | Relie les données Kraken aux moteurs de décision et de risque |
@@ -47,7 +47,8 @@ Une analyse technique seule ne peut pas déclencher BUY : un verdict de sentimen
 - Le workflow Crypto Monitor exécute le module Kraken lors des événements crypto.
 - Le planificateur Cloudflare doit cibler `yehouenouboris33-cyber/richfolio`.
 - Le workflow manuel `boris-test` permet de vérifier Kraken + Telegram.
-- Le solde USD disponible est lu via Kraken BalanceEx : solde détenu moins montants réservés. Les crédits sont volontairement exclus pour respecter l'interdiction d'emprunt. Sans clés privées read-only valides, le capital reste à 0 USD et toute recommandation d'achat est bloquée.
+- Le solde USD disponible est lu via Kraken BalanceEx : solde détenu moins montants réservés. Les crédits sont volontairement exclus pour respecter l'interdiction d'emprunt.
+- Les frais taker réels sont lus via Kraken TradeVolume pour chaque paire ; sans frais vérifiés, le moteur reste en WAIT. Sans clés privées read-only valides, le capital reste à 0 USD et toute recommandation d'achat est bloquée.
 - La clé Kraken doit avoir uniquement la permission `Funds → Query` ; ne jamais activer les permissions d'ordre, de trading ou de retrait.
 
 ## Travaux restants
