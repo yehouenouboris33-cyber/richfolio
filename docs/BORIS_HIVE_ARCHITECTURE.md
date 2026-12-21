@@ -45,7 +45,7 @@ Une analyse technique seule ne peut pas déclencher BUY : un verdict de sentimen
 
 ## Automatisations
 - Le workflow Crypto Monitor exécute le module Kraken lors des événements crypto.
-- Le planificateur Cloudflare doit cibler `yehouenouboris33-cyber/richfolio`.
+- Le planificateur Cloudflare cible `yehouenouboris33-cyber/richfolio` et son déploiement est automatisé par `.github/workflows/deploy-scheduler.yml` après fusion sur `main`, si les secrets Cloudflare sont configurés.
 - Le workflow manuel `boris-test` permet de vérifier Kraken + Telegram.
 - Le solde USD disponible est lu via Kraken BalanceEx : solde détenu moins montants réservés. Les crédits sont volontairement exclus pour respecter l'interdiction d'emprunt.
 - Les frais taker réels sont lus via Kraken TradeVolume pour chaque paire ; sans frais vérifiés, le moteur reste en WAIT. Sans clés privées read-only valides, le capital reste à 0 USD et toute recommandation d'achat est bloquée.
@@ -53,13 +53,14 @@ Une analyse technique seule ne peut pas déclencher BUY : un verdict de sentimen
 
 ## Travaux restants
 1. Ajouter/valider les secrets `KRAKEN_API_KEY`, `KRAKEN_API_SECRET` (permission Funds → Query uniquement), `NEWS_API_KEY`, `GEMINI_API_KEY_CRYPTO`, `TELEGRAM_BOT_TOKEN` et `TELEGRAM_CHAT_ID`.
-2. Déployer le Worker Cloudflare avec un jeton GitHub limité au dépôt personnel et vérifier les quatre Cron Triggers.
-3. Exécuter le test réel Kraken + Telegram depuis Actions.
-4. Valider la lecture BalanceEx read-only du solde USD, puis ajouter la lecture des positions et du prix de revient (sans endpoint de trading).
-5. Développer la décision SELL/HOLD fondée sur les positions réelles et le prix de revient.
-6. Ajouter une persistance et une déduplication des signaux pour éviter les notifications répétées.
-7. Ajouter un journal de signaux et un paper trading avec frais/spread.
-8. Réaliser une période de validation sans argent réel avant toute utilisation opérationnelle.
+2. Pour le déploiement Cloudflare automatique, ajouter `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit + Account: Read), `CLOUDFLARE_ACCOUNT_ID` et `SCHEDULER_GITHUB_TOKEN` (fine-grained PAT limité à ce dépôt, Contents: Read and write).
+3. Fusionner la PR après validation ; le workflow déploie le Worker, met à jour son secret `GITHUB_TOKEN` et configure les quatre Cron Triggers. Vérifier le résultat du déploiement dans Actions.
+4. Exécuter le test réel Kraken + Telegram depuis Actions.
+5. Valider la lecture BalanceEx read-only du solde USD, puis ajouter la lecture des positions et du prix de revient (sans endpoint de trading).
+6. Développer la décision SELL/HOLD fondée sur les positions réelles et le prix de revient.
+7. Ajouter une persistance et une déduplication des signaux pour éviter les notifications répétées.
+8. Ajouter un journal de signaux et un paper trading avec frais/spread.
+9. Réaliser une période de validation sans argent réel avant toute utilisation opérationnelle.
 
 ## Validation automatisée
 - `npm run typecheck`
