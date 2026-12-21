@@ -2,7 +2,7 @@ name: Portfolio Monitor
 
 # SCHEDULING LIVES IN scheduler/ (a Cloudflare Worker), NOT HERE.
 #
-# GitHub's `schedule:` event was measured firing this workflow's 22:00 UTC daily
+# Historical upstream measurements showed GitHub's `schedule:` event firing the 22:00 UTC daily
 # brief 5–8 hours late, and dropping it entirely on 2026-08-26. That is
 # documented GitHub behaviour ("may be delayed during periods of high load…"),
 # not an outage, and GitHub staff acknowledged the worsening drift in community
