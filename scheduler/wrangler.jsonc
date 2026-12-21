@@ -33,11 +33,11 @@
 
   // Not a secret: it is in the git remote URL already.
   "vars": {
-    "GITHUB_REPO": "furic/richfolio"
+    "GITHUB_REPO": "yehouenouboris33-cyber/richfolio"
   },
 
   // Secrets (set via `npx wrangler secret put <NAME>`, never in this file):
-  //   GITHUB_TOKEN — Fine-grained PAT scoped to furic/richfolio with
+  //   GITHUB_TOKEN — Fine-grained PAT scoped to yehouenouboris33-cyber/richfolio with
   //                  `Contents: read & write`. Note that is NOT `Actions:
   //                  write` — repository_dispatch is a repository-level event,
   //                  so `Actions` is only needed by the workflow_dispatch API,
