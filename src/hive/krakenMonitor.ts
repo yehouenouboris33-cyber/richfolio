@@ -1,0 +1,94 @@
+/**
+ * BORIS WEALTH HIVE — Kraken public-market surveillance.
+ *
+ * Read-only by design: this module never submits orders or produces a BUY signal.
+ * It sends an alert only when Kraken market metadata is unavailable, a pair is
+ * not online, or the quoted spread exceeds the configured safety threshold.
+ */
+import { getMarketSnapshot } from "../kraken/client.js";
+import { sendBorisNotification } from "./telegramBoris.js";
+
+export interface KrakenWatchSnapshot {
+  pair: string;
+  last: number;
+  bid: number;
+  ask: number;
+  spreadPct: number;
+  volume24h: number;
+  high24h: number;
+  low24h: number;
+  status: string | null;
+  meta: { fetchedAt: string; freshnessMs: number };
+}
+
+export function buildKrakenWatchAlert(
+  snapshots: KrakenWatchSnapshot[],
+  failures: Array<{ pair: string; reason: string }> = [],
+  spreadWarningPct = 0.5,
+): string | null {
+  const warnings = snapshots.filter(
+    (item) => item.status !== "online" || item.spreadPct > spreadWarningPct,
+  );
+  if (warnings.length === 0 && failures.length === 0) return null;
+
+  const lines = [
+    "BORIS WEALTH HIVE — ALERTE DE SURVEILLANCE KRAKEN",
+    "",
+    "MODE : LECTURE SEULE — AUCUN ORDRE N'EST ENVOYÉ.",
+  ];
+  for (const item of warnings) {
+    lines.push(
+      "",
+      `${item.pair} — ${item.status ?? "statut inconnu"}`,
+      `Dernier prix : ${item.last}`,
+      `Bid / Ask : ${item.bid} / ${item.ask}`,
+      `Spread : ${item.spreadPct.toFixed(3)} %`,
+      `Volume 24 h : ${item.volume24h}`,
+      `Alerte : ${item.status !== "online" ? "marché non déclaré en ligne" : "spread supérieur au seuil de surveillance"}`,
+    );
+  }
+  for (const failure of failures) {
+    lines.push("", `${failure.pair} : données indisponibles — ${failure.reason}`);
+  }
+  lines.push("", "ACTION : vérifier les données et les conditions du marché. Pas de recommandation d'achat/vente.");
+  return lines.join("\n");
+}
+
+export async function runKrakenWatch(
+  pairs = (process.env.BORIS_KRAKEN_PAIRS || "XBTUSD,ETHUSD")
+    .split(",")
+    .map((pair) => pair.trim())
+    .filter(Boolean),
+  spreadWarningPct = Number(process.env.BORIS_KRAKEN_SPREAD_WARNING_PCT || "0.5"),
+): Promise<{ checked: number; warnings: number; failures: number }> {
+  const snapshots: KrakenWatchSnapshot[] = [];
+  const failures: Array<{ pair: string; reason: string }> = [];
+
+  for (const pair of pairs) {
+    try {
+      const snapshot = await getMarketSnapshot(pair);
+      snapshots.push(snapshot);
+      console.log(
+        `BORIS Kraken watch ${snapshot.pair}: last=${snapshot.last}, spread=${snapshot.spreadPct.toFixed(3)}%, status=${snapshot.status ?? "unknown"}`,
+      );
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "Unknown error";
+      failures.push({ pair, reason });
+      console.warn(`BORIS Kraken watch failed for ${pair}: ${reason}`);
+    }
+  }
+
+  const alert = buildKrakenWatchAlert(snapshots, failures, spreadWarningPct);
+  if (alert) {
+    const sent = await sendBorisNotification(alert);
+    console.log(sent ? "BORIS Kraken alert sent to Telegram" : "BORIS Kraken alert not sent (Telegram not configured)");
+  } else {
+    console.log("BORIS Kraken watch: no market-data or spread warnings");
+  }
+
+  return {
+    checked: snapshots.length,
+    warnings: snapshots.filter((item) => item.status !== "online" || item.spreadPct > spreadWarningPct).length,
+    failures: failures.length,
+  };
+}
