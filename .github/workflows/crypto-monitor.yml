@@ -94,7 +94,9 @@ jobs:
       # equity morning baseline that portfolio-monitor.yml depends on.
       - uses: actions/cache@v5
         with:
-          path: state/crypto-baseline.json
+          path: |
+            state/crypto-baseline.json
+            state/boris-kraken-signals.json
           key: crypto-state-${{ github.run_id }}
           restore-keys: |
             crypto-state-
