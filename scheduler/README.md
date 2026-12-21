@@ -39,12 +39,14 @@ time awaiting `fetch()` toward CPU time, and this Worker only builds a small JSO
 
 ## Schedule
 
-| Cron (UTC)                  | Dispatches | Local (AEST)                       |
-| --------------------------- | ---------- | ---------------------------------- |
-| `0 22 * * *`                | `daily`    | 8:00am                             |
-| `30 22 * * SUN`             | `weekly`   | Monday 8:30am                      |
-| `15 3,7,11,14 * * MON-FRI`  | `intraday` | 1:15pm / 5:15pm / 9:15pm / 12:15am |
-| `0 */3 * * *`               | `crypto`   | every 3 hours                      |
+The schedule below is aligned to Burkina Faso (UTC year-round; no daylight-saving adjustment).
+
+| Cron (UTC)                    | Dispatches | Burkina Faso local time (UTC) |
+| ----------------------------- | ---------- | ----------------------------- |
+| `0 8 * * *`                    | `daily`    | 08:00                         |
+| `30 8 * * MON`                 | `weekly`   | Monday 08:30                  |
+| `15 9,13,17,21 * * MON-FRI`   | `intraday` | 09:15 / 13:15 / 17:15 / 21:15 |
+| `0 */3 * * *`                  | `crypto`   | every 3 hours                 |
 
 > ⚠️ **Day-of-week is spelled, never numbered.** Cloudflare follows Quartz: **`1` = Sunday**,
 > `7` = Saturday — where Unix cron has `1` = Monday. A numeric `1-5` therefore means **Sun–Thu**,
