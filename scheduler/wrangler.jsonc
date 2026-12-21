@@ -24,9 +24,9 @@
   // docs recommend the abbreviations to avoid this.
   "triggers": {
     "crons": [
-      "0 22 * * *", // daily brief      — 8:00am AEST
-      "30 22 * * SUN", // weekly report    — Monday 8:30am AEST
-      "15 3,7,11,14 * * MON-FRI", // intraday checks  — 1:15pm/5:15pm/9:15pm/12:15am AEST
+      "0 8 * * *", // daily brief      — 08:00 Burkina Faso (UTC)
+      "30 8 * * MON", // weekly report    — Monday 08:30 Burkina Faso (UTC)
+      "15 9,13,17,21 * * MON-FRI", // intraday checks — 09:15/13:15/17:15/21:15 UTC
       "0 */3 * * *" // crypto pairs     — every 3 hours
     ]
   },
