@@ -264,6 +264,11 @@ export async function sendRefreshEmail(
   quote: QuoteData,
   priceSource: string,
 ): Promise<void> {
+  if (!resend) {
+    console.log("Resend not configured — skipping refresh email.");
+    return;
+  }
+
   const time = new Date().toLocaleTimeString("en-AU", {
     hour: "2-digit",
     minute: "2-digit",
