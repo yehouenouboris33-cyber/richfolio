@@ -12,7 +12,7 @@
  * drift "has got worse", caused by load balancing under >30% growth in
  * scheduled job volume, with no committed fix date.
  *
- * Measured on this repo, the 22:00 UTC daily brief fired:
+ * Historical measurements on the upstream repository before this fork: the 22:00 UTC daily brief fired:
  *   2026-08-11..13   +51m      (~9:15am AEST — as designed)
  *   2026-08-14..25   +30m      (~8:55am AEST)
  *   2026-08-26       never     (dropped during an Actions incident)
