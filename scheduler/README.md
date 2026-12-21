@@ -65,7 +65,7 @@ read `github.event.action` in their "Determine mode" step.
 
 A [fine-grained PAT](https://github.com/settings/personal-access-tokens/new):
 
-- **Repository access** → Only select repositories → `furic/richfolio`
+- **Repository access** → Only select repositories → `yehouenouboris33-cyber/richfolio`
 - **Permissions** → Repository permissions → **Contents: Read and write** (this is what the
   `repository_dispatch` API requires)
 - **Expiration** → up to 1 year
@@ -122,7 +122,7 @@ curl "http://localhost:8787/__scheduled?cron=0+22+*+*+*"
 to richfolio's own Node process and the Worker runtime never sees it. `.dev.vars` is gitignored.)
 
 A run should appear at
-[Actions → Portfolio Monitor](https://github.com/furic/richfolio/actions/workflows/portfolio-monitor.yml)
+[Actions → Portfolio Monitor](https://github.com/yehouenouboris33-cyber/richfolio/actions/workflows/portfolio-monitor.yml)
 within seconds, titled `Portfolio Monitor — daily`.
 
 To check the token alone without triggering anything, POST a dispatch type no workflow claims — a
@@ -131,7 +131,7 @@ valid token returns 204 and nothing runs:
 ```bash
 curl -i -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
   -H "Accept: application/vnd.github+json" -H "User-Agent: richfolio-scheduler" \
-  https://api.github.com/repos/furic/richfolio/dispatches \
+  https://api.github.com/repos/yehouenouboris33-cyber/richfolio/dispatches \
   -d '{"event_type":"permission-check"}'
 ```
 
