@@ -123,6 +123,7 @@ jobs:
           # Separate Gemini key so the 8x/day cadence has its own ~20 req/day
           # quota instead of competing with the equity schedule's.
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY_CRYPTO }}
+          NEWS_API_KEY: ${{ secrets.NEWS_API_KEY }}
           # Required, not cosmetic: Google retires models for NEW keys first, and
           # a freshly created key gets `404 gemini-2.5-flash is no longer
           # available to new users` while older keys on the same model keep
