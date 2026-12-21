@@ -1,0 +1,69 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { getAvailableUsdBalance } from "../src/kraken/privateClient.js";
+
+describe("Kraken private read-only balance client", () => {
+  it("calculates available USD after credits and held spot orders", async () => {
+    const oldKey = process.env.KRAKEN_API_KEY;
+    const oldSecret = process.env.KRAKEN_API_SECRET;
+    const oldFetch = globalThis.fetch;
+    process.env.KRAKEN_API_KEY = "test-api-key";
+    process.env.KRAKEN_API_SECRET = Buffer.from("test-secret").toString("base64");
+
+    let requestedUrl = "";
+    let requestedHeaders: Headers | undefined;
+    globalThis.fetch = async (input, init) => {
+      requestedUrl = String(input);
+      requestedHeaders = new Headers(init?.headers);
+      return new Response(
+        JSON.stringify({
+          error: [],
+          result: {
+            ZUSD: {
+              balance: "100",
+              credit: "5",
+              credit_used: "1",
+              hold_trade: "20",
+            },
+            XXBT: {
+              balance: "0.25",
+              hold_trade: "0",
+            },
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    };
+
+    try {
+      const result = await getAvailableUsdBalance();
+      assert.equal(result.asset, "ZUSD");
+      assert.equal(result.availableUsd, 84);
+      assert.equal(requestedUrl, "https://api.kraken.com/0/private/BalanceEx");
+      assert.equal(requestedHeaders?.get("API-Key"), "test-api-key");
+      assert.ok(requestedHeaders?.get("API-Sign"));
+    } finally {
+      globalThis.fetch = oldFetch;
+      if (oldKey === undefined) delete process.env.KRAKEN_API_KEY;
+      else process.env.KRAKEN_API_KEY = oldKey;
+      if (oldSecret === undefined) delete process.env.KRAKEN_API_SECRET;
+      else process.env.KRAKEN_API_SECRET = oldSecret;
+    }
+  });
+
+  it("does not call Kraken when private credentials are absent", async () => {
+    const oldKey = process.env.KRAKEN_API_KEY;
+    const oldSecret = process.env.KRAKEN_API_SECRET;
+    delete process.env.KRAKEN_API_KEY;
+    delete process.env.KRAKEN_API_SECRET;
+    try {
+      await assert.rejects(
+        getAvailableUsdBalance(),
+        /credentials are not configured/,
+      );
+    } finally {
+      if (oldKey !== undefined) process.env.KRAKEN_API_KEY = oldKey;
+      if (oldSecret !== undefined) process.env.KRAKEN_API_SECRET = oldSecret;
+    }
+  });
+});
