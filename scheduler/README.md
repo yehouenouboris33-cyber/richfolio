@@ -54,9 +54,8 @@ The schedule below is aligned to Burkina Faso (UTC year-round; no daylight-savin
 > is rejected outright, so the wrong-by-one-day case is the one that reaches production.
 > `test/scheduler.test.ts` fails the build on any numeric day-of-week.
 
-The four intraday runs were collapsed from four separate GitHub crons (3:15/7:00/10:45/14:30) into
-one expression to stay inside the 5-trigger budget. Minute `:15` keeps them clear of the crypto
-schedule's `:00` slots, as the original spacing did.
+The four weekday intraday checks are grouped into one expression to stay inside the 5-trigger
+budget. Minute `:15` keeps them clear of the crypto schedule's `:00` slots.
 
 Each event type **is** the run mode: the workflows filter on it via `repository_dispatch.types` and
 read `github.event.action` in their "Determine mode" step.
