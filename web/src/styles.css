@@ -65,3 +65,10 @@ th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(
 .edit-grid input { width: 100%; max-width: none; }
 .edit-actions button.secondary { width: auto; }
 .edit-grid label { margin: 0; gap: 0.15rem; }
+
+.page-heading, .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.page-heading { margin-bottom: 1rem; }
+.page-heading h1, .section-heading h2 { margin-bottom: 0.25rem; }
+.page-heading button.secondary { width: auto; }
+.advisor-history-wrap { width: 100%; overflow-x: auto; }
+.advisor-history { min-width: 760px; }
