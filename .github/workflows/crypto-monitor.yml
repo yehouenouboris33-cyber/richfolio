@@ -97,6 +97,7 @@ jobs:
           path: |
             state/crypto-baseline.json
             state/boris-kraken-signals.json
+            state/boris-advisor-history.json
           key: crypto-state-${{ github.run_id }}
           restore-keys: |
             crypto-state-
