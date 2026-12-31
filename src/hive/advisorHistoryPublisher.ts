@@ -11,14 +11,14 @@ export async function publishAdvisorReport(
     return false;
   }
   try {
-    const response = await fetch(\`\${baseUrl}/functions/v1/boris-hive-ingest\`, {
+    const response = await fetch(baseUrl + "/functions/v1/boris-hive-ingest", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-boris-hive-secret": secret },
       body: JSON.stringify({ report }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
-      console.warn(\`BORIS HIVE durable history rejected by Supabase (HTTP \${response.status}).\`);
+      console.warn("BORIS HIVE durable history rejected by Supabase (HTTP " + response.status + ").");
       return false;
     }
     return true;
