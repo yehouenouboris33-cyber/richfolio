@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     typeof report.approvedByRiskEngine !== "boolean" ||
     !Array.isArray(reasons) || reasons.length > 12 ||
     !reasons.every((reason) => typeof reason === "string" && reason.length <= 300) ||
-    !agents || typeof agents !== "object"
+    !agents || typeof agents !== "object" || JSON.stringify(agents).length > 8000
   ) return json({ ok: false, error: "Report fields failed validation." }, 400);
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
