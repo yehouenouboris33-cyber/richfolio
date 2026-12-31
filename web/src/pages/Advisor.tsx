@@ -35,8 +35,8 @@ export function Advisor() {
         <div className="section-heading"><h2>Recent decisions</h2><span className="muted">{rows.length} / 50</span></div>
         {loading && rows.length === 0 ? <p className="muted">Loading advisor history…</p> :
           rows.length === 0 ? <p className="muted">No durable advisor history yet. It will appear after the Supabase migration, Edge Function, and GitHub secrets are configured.</p> :
-          <div className="table-wrap">
-            <table className="portfolio">
+          <div className="advisor-history-wrap">
+            <table className="advisor-history">
               <thead><tr>
                 <th scope="col">Date</th><th scope="col">Pair</th><th scope="col">Action</th>
                 <th scope="col">Score</th><th scope="col">Data</th><th scope="col">False-signal risk</th>
