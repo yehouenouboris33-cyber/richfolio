@@ -43,6 +43,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"advisor_history": {
+                  Row: {
+                    "id": string,"user_id": string,"observed_at": string,"pair": string,"source_decision": string,"advisory_action": string,"score": number,"data_quality": number,"false_signal_risk": number,"recommended_amount_usd": number,"approved_by_risk_engine": boolean,"agents": Json,"reasons": string[],"created_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"user_id": string,"observed_at": string,"pair": string,"source_decision": string,"advisory_action": string,"score": number,"data_quality": number,"false_signal_risk": number,"recommended_amount_usd"?: number,"approved_by_risk_engine"?: boolean,"agents"?: Json,"reasons"?: string[],"created_at"?: string
+                  }
+                  Update: {
+                    "id"?: string,"user_id"?: string,"observed_at"?: string,"pair"?: string,"source_decision"?: string,"advisory_action"?: string,"score"?: number,"data_quality"?: number,"false_signal_risk"?: number,"recommended_amount_usd"?: number,"approved_by_risk_engine"?: boolean,"agents"?: Json,"reasons"?: string[],"created_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "advisor_history_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"default_currency": string,"display_name": string | null,"id": string,"is_admin": boolean,"planned_portfolio_value": number,"settings": NonNullable<Json>,"time_zone": string

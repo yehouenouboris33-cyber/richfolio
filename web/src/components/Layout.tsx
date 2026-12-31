@@ -25,6 +25,7 @@ export function Layout() {
         <nav>
           <NavLink to="/portfolio">Portfolio</NavLink>
           <NavLink to="/watchlist">Watchlist</NavLink>
+          <NavLink to="/advisor">Advisor</NavLink>
           <NavLink to="/settings">Settings</NavLink>
           {profile?.is_admin && <NavLink to="/admin">Admin</NavLink>}
         </nav>

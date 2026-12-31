@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, "feature/boris-wealth-hive-v0.1"]
+    branches: [main, "feature/boris-wealth-hive-v0.1", "feature/boris-hive-financial-advisor-v1"]
 
 permissions:
   contents: read
