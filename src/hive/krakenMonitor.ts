@@ -9,6 +9,7 @@ import { getMarketSnapshot } from "../kraken/client.js";
 import { getAvailableUsdBalance, getTakerFeePct } from "../kraken/privateClient.js";
 import { getKrakenTechnicalSnapshot } from "./technicalAnalysis.js";
 import { evaluateKrakenOpportunity } from "./krakenDecisionAdapter.js";
+import { advise } from "./advisorOrchestrator.js";
 import { readSignalState, shouldNotifySignal, writeSignalState } from "./signalState.js";
 import { sendBorisNotification } from "./telegramBoris.js";
 
@@ -178,9 +179,22 @@ export async function runKrakenWatch(
         console.log(
           `BORIS Kraken decision ${snapshot.pair}: ${decision.decision}, score=${decision.totalScore}/100, quality=${decision.dataQuality}, falseSignalRisk=${decision.falseSignalRisk}, reason=${decision.riskResult.reason}`,
         );
+        const advisorReport = await advise(decision, {
+          dataFreshnessMs: snapshot.meta.freshnessMs,
+          accountBalancesVerified,
+          feesVerified: takerFeePct !== null,
+          newsVerified: fundamentalNewsScore !== null,
+          exposureVerified: accountBalancesVerified && asset !== null,
+        });
+        console.log(
+          `BORIS HIVE advisor ${snapshot.pair}: ${advisorReport.action}; ${advisorReport.reasons.join(" | ")}`,
+        );
         const previousSignal = signalState[snapshot.pair];
         const observation = {
-          decision: decision.decision,
+          decision:
+            advisorReport.action === "BUY"
+              ? decision.decision
+              : advisorReport.action,
           score: decision.totalScore,
           price: snapshot.last,
         };
@@ -190,21 +204,21 @@ export async function runKrakenWatch(
         let lastNotifiedAt = previousSignal?.lastNotifiedAt;
 
         if (notify) {
-          const sent = await sendBorisNotification(decision.message);
+          const sent = await sendBorisNotification(advisorReport.message);
           if (sent) {
-            lastNotifiedDecision = decision.decision;
+            lastNotifiedDecision = observation.decision;
             lastNotifiedScore = decision.totalScore;
             lastNotifiedAt = new Date().toISOString();
-            console.log(`BORIS Kraken ${decision.decision} notification sent for ${snapshot.pair}`);
+            console.log(`BORIS HIVE ${advisorReport.action} notification sent for ${snapshot.pair}`);
           } else {
             console.log(
-              `BORIS Kraken ${decision.decision} notification not sent (Telegram not configured); it will be retried`,
+              `BORIS HIVE ${advisorReport.action} notification not sent (Telegram not configured); it will be retried`,
             );
           }
         }
 
         signalState[snapshot.pair] = {
-          lastObservedDecision: decision.decision,
+          lastObservedDecision: observation.decision,
           lastObservedScore: decision.totalScore,
           lastObservedPrice: snapshot.last,
           ...(lastNotifiedDecision ? { lastNotifiedDecision } : {}),
