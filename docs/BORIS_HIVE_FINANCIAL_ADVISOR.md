@@ -51,3 +51,36 @@ The new tests cover successful gated BUY review, missing balance verification, z
 - Additional asset classes (equities/ETFs) in this advisor pipeline.
 
 These are intentionally separate follow-up milestones; they must not be represented as operational until implemented and tested.
+
+
+## Durable advisor memory and dashboard
+
+The \`advisor_history\` table stores recommendation metadata only: timestamp, market pair,
+source decision, final advisory action, scores, indicative amount, risk approval, agent
+findings, and short reasons. It never stores API keys, credentials, raw account balances,
+or transaction instructions.
+
+Rows are scoped to the configured BORIS HIVE owner in \`HIVE_OWNER_USER_ID\`. Supabase RLS
+allows an authenticated user to read only rows whose \`user_id = auth.uid()\`. Browser
+clients receive SELECT only; they cannot insert, update, or delete advisor records.
+A database trigger retains at most 500 rows per user.
+
+The scheduled GitHub runner sends a report to the \`boris-hive-ingest\` Edge Function using
+the \`x-boris-hive-secret\` header. The function validates the payload, derives the owner
+from its server-side \`HIVE_OWNER_USER_ID\` secret, and writes with the Supabase service role.
+The owner ID is never accepted from the request body.
+
+Configure these values only in secret/variable settings (never commit them):
+
+- GitHub repository variable \`SUPABASE_URL\`: the Supabase project URL.
+- GitHub repository secret \`BORIS_HIVE_INGEST_SECRET\`: a long random shared secret.
+- Supabase Edge Function secret \`HIVE_INGEST_SECRET\`: the same shared secret.
+- Supabase Edge Function secret \`HIVE_OWNER_USER_ID\`: the UUID of the intended BORIS HIVE account.
+
+Supabase supplies \`SUPABASE_URL\` and \`SUPABASE_SERVICE_ROLE_KEY\` to deployed Edge Functions.
+Never place the service-role key in GitHub, the browser, or source control.
+
+Activation is intentionally separate from code delivery: apply migration
+\`20261231000007_boris_advisor_history.sql\`, deploy the Edge Function, set its secrets,
+add the GitHub variable/secret, then run the monitor once. Until then, the local JSON
+history remains the fallback and the dashboard can legitimately be empty.
