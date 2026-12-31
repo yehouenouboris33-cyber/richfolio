@@ -72,3 +72,5 @@ th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(
 .page-heading button.secondary { width: auto; }
 .advisor-history-wrap { width: 100%; overflow-x: auto; }
 .advisor-history { min-width: 760px; }
+
+@media (max-width: 600px) { .advisor-history :is(th, td) { display: table-cell; } }
