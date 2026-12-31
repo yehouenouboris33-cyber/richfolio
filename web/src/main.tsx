@@ -10,6 +10,7 @@ import { Settings } from "./pages/Settings";
 import { Portfolio } from "./pages/Portfolio";
 import { Admin } from "./pages/Admin";
 import { Watchlist } from "./pages/Watchlist";
+import { Advisor } from "./pages/Advisor";
 import { HOME_PATH } from "./routes";
 import "./styles.css";
 
@@ -31,6 +32,7 @@ const router = createBrowserRouter([
         children: [
           { path: "/portfolio", element: <Portfolio /> },
           { path: "/watchlist", element: <Watchlist /> },
+          { path: "/advisor", element: <Advisor /> },
           { path: "/settings", element: <Settings /> },
           { element: <RequireAdmin />, children: [{ path: "/admin", element: <Admin /> }] },
         ],
