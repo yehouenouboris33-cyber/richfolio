@@ -96,3 +96,15 @@ test("stale market data blocks an otherwise valid BUY", async () => {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("invalid freshness configuration cannot approve a BUY", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "boris-advisor-"));
+  try {
+    const memory = new JsonAdvisorMemory(join(directory, "history.json"));
+    const report = await advise(makeDecision(baseInput), evidence({ maxDataAgeMs: Number.NaN }), { memory });
+    assert.equal(report.action, "WAIT");
+    assert.match(report.reasons.join(" "), /Seuil de fraîcheur/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
