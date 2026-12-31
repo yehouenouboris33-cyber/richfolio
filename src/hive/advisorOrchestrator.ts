@@ -46,12 +46,20 @@ export async function advise(
   const observedAt = evidence.observedAt ?? new Date().toISOString();
   const maxAge = evidence.maxDataAgeMs ?? DEFAULT_MAX_DATA_AGE_MS;
   const dataFindings: string[] = [];
+  if (!Number.isFinite(Date.parse(observedAt))) {
+    dataFindings.push("Horodatage de l'analyse invalide.");
+  }
+  if (!Number.isFinite(maxAge) || maxAge < 0) {
+    dataFindings.push("Seuil de fraîcheur des données invalide.");
+  }
   if (!Number.isFinite(evidence.dataFreshnessMs) || evidence.dataFreshnessMs < 0) {
     dataFindings.push("Âge des données invalide.");
   } else if (evidence.dataFreshnessMs > maxAge) {
     dataFindings.push("Données de marché trop anciennes.");
   }
-  if (decision.dataQuality < 75) dataFindings.push("Qualité des données inférieure au seuil de validation.");
+  if (!Number.isFinite(decision.dataQuality) || decision.dataQuality < 75 || decision.dataQuality > 100) {
+    dataFindings.push("Qualité des données inférieure au seuil de validation ou invalide.");
+  }
   if (!evidence.newsVerified) dataFindings.push("Actualités fondamentales non vérifiées.");
   if (!evidence.feesVerified) dataFindings.push("Frais Kraken non vérifiés.");
   if (!evidence.accountBalancesVerified) dataFindings.push("Solde du compte non vérifié.");
@@ -61,10 +69,19 @@ export async function advise(
   if (decision.riskResult.decision === "NO TRADE") {
     riskFindings.push(decision.riskResult.reason);
   }
-  if (decision.riskResult.decision === "WAIT" || decision.riskResult.allowedSizeUsd <= 0) {
+  if (
+    decision.riskResult.decision === "WAIT" ||
+    !Number.isFinite(decision.riskResult.allowedSizeUsd) ||
+    decision.riskResult.allowedSizeUsd <= 0
+  ) {
     riskFindings.push("Le moteur de risque n'autorise aucune taille de position.");
   }
-  if (decision.falseSignalRisk >= 60) {
+  if (
+    !Number.isFinite(decision.falseSignalRisk) ||
+    decision.falseSignalRisk < 0 ||
+    decision.falseSignalRisk > 100 ||
+    decision.falseSignalRisk >= 60
+  ) {
     riskFindings.push("Risque de faux signal trop élevé.");
   }
 
