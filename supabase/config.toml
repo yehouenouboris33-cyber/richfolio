@@ -425,3 +425,8 @@ verify_jwt = false
 
 [functions.send-invite]
 verify_jwt = false
+
+# This endpoint authenticates GitHub Actions with its dedicated shared secret.
+# It does not accept browser traffic or user-provided owner IDs.
+[functions.boris-hive-ingest]
+verify_jwt = false
