@@ -121,3 +121,18 @@ export async function sendInvite(email: string): Promise<void> {
   }
   throw error;
 }
+
+
+export type AdvisorHistory = Tables["advisor_history"]["Row"];
+
+export async function listAdvisorHistory(limit = 50): Promise<AdvisorHistory[]> {
+  const safeLimit = Math.max(1, Math.min(100, Math.floor(limit)));
+  return unwrap(
+    await supabase
+      .from("advisor_history")
+      .select("*")
+      .order("observed_at", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(safeLimit),
+  ) ?? [];
+}
