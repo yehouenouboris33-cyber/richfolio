@@ -10,6 +10,7 @@ import { getAvailableUsdBalance, getTakerFeePct } from "../kraken/privateClient.
 import { getKrakenTechnicalSnapshot } from "./technicalAnalysis.js";
 import { evaluateKrakenOpportunity } from "./krakenDecisionAdapter.js";
 import { advise } from "./advisorOrchestrator.js";
+import { publishAdvisorReport } from "./advisorHistoryPublisher.js";
 import { readSignalState, shouldNotifySignal, writeSignalState } from "./signalState.js";
 import { sendBorisNotification } from "./telegramBoris.js";
 
@@ -189,6 +190,7 @@ export async function runKrakenWatch(
         console.log(
           `BORIS HIVE advisor ${snapshot.pair}: ${advisorReport.action}; ${advisorReport.reasons.join(" | ")}`,
         );
+        await publishAdvisorReport(advisorReport);
         const previousSignal = signalState[snapshot.pair];
         const observation = {
           decision:
